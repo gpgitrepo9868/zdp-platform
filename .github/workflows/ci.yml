@@ -91,7 +91,7 @@ jobs:
       # cosign 2.6.x writes the classic signature format (sha256-<digest>.sig) that
       # Kyverno ClusterPolicy verifyImages reads; cosign 3 defaults to the new bundle
       # format (roadmap: move both sides to bundles together).
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@v4.1.0
         with: { cosign-release: v2.6.5 }
       - name: Sign + attest SBOM (keyless, identity = this workflow on main)
         env:

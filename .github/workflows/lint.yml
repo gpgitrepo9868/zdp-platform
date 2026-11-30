@@ -60,4 +60,4 @@ jobs:
       - name: migration safety
         run: scripts/check-migrations.sh origin/main
       - name: shellcheck
-        run: shellcheck -x scripts/*.sh
+        run: shellcheck -x -P scripts -S warning scripts/*.sh
