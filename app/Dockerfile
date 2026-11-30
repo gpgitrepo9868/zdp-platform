@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # One image, two binaries (api + worker) => one digest to scan, sign and promote.
-FROM --platform=$BUILDPLATFORM golang:1.25 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.4 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
