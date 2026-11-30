@@ -1,0 +1,88 @@
+# Defaults for every stack. deploy/stacks/<name>/values.yaml overrides sizing;
+# deploy/stacks/<name>/image.yaml holds the promoted digest; `stack.*` is
+# injected by the Argo CD ApplicationSet from stack.yaml.
+stack:
+  name: dev
+  tier: shared          # shared | dedicated | internal
+  residency: any
+
+image:
+  repository: ghcr.io/__github_owner__/zdp-app
+  digest: ""            # sha256:... (promotion only ever changes this)
+  tag: ""               # fallback for first local bring-up (make local-image)
+  pullPolicy: IfNotPresent
+
+gateway:
+  name: zdp-gateway
+  namespace: envoy-gateway-system
+  domain: zdp.local
+
+prometheus:
+  address: http://kps-prometheus.monitoring.svc:9090
+
+secrets:
+  store: platform-secrets
+
+redis:
+  tls: false            # true for ElastiCache (in-transit encryption)
+  queue: jobs
+
+autoscaling:
+  enabled: true
+  pollingInterval: 15
+  cooldownPeriod: 300
+
+api:
+  minReplicas: 2
+  maxReplicas: 30
+  targetRPSPerPod: 150      # from load test: ~250 rps/pod at 500m CPU, 40% headroom
+  targetCPUPercent: 70
+  dbMaxConns: 10
+  shutdownDelay: 3s
+  terminationGracePeriodSeconds: 45
+  resources:
+    requests: { cpu: 100m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  canary:
+    steps: [5, 25, 50]      # traffic weight %, then 100
+    pause: 2m
+    maxErrorRate: 0.01      # canary 5xx ratio
+    maxP95Seconds: 0.4
+    minRPS: 0.2             # below this the canary sample is too small to judge
+
+worker:
+  minReplicas: 1
+  maxReplicas: 40
+  concurrency: 10
+  queueLengthPerPod: 20     # pending jobs per replica before scaling out
+  dbMaxConns: 5
+  terminationGracePeriodSeconds: 90   # > 60 s max job duration + margin
+  resources:
+    requests: { cpu: 50m, memory: 48Mi }
+    limits: { memory: 256Mi }
+  canary:
+    steps: [20, 50]
+    pause: 2m
+    maxFailureRate: 0.05
+
+faultInjection:             # ONLY for the automatic-rollback demo
+  errorRate: "0"
+  extraLatency: "0s"
+  jobFailureRate: "0"
+
+slo:
+  availability: 0.999       # 99.9% shared, 99.95% dedicated (set per stack)
+  latencyP95Seconds: 0.4
+  paging: false             # true for production stacks
+
+backup:
+  preSync: true             # pg_dump before every sync (PVC zdp-backups, local target)
+  keep: 5
+
+# Changing an annotation creates a new revision without a new image (used by
+# scripts/deploy-under-load.sh --bump to exercise a full canary on demand).
+podAnnotations: {}
+
+pdb:
+  api: { maxUnavailable: 1 }
+  worker: { maxUnavailable: 1 }

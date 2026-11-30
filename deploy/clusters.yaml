@@ -1,0 +1,21 @@
+# Cluster registry: where stacks may run. Used by the residency check,
+# promote.sh (kube context) and fleet-rollout.sh (skip inactive clusters).
+clusters:
+  zdp-local:
+    provider: kind
+    region: local-eu
+    jurisdiction: eu        # the laptop plays an EU cluster for the demo
+    context: kind-zdp-local
+    active: true
+  zdp-eu1:
+    provider: aws
+    region: eu-central-1
+    jurisdiction: eu
+    context: zdp-eu1        # created by `make aws-kubeconfig`
+    active: false           # set true while the AWS cluster exists
+  zdp-usw1:                 # change request (addendum): planned, not built
+    provider: gcp
+    region: us-west1
+    jurisdiction: us
+    context: zdp-usw1
+    active: false

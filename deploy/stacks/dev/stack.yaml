@@ -1,0 +1,8 @@
+# Stack metadata (read by Argo CD ApplicationSet, Terraform stacks layer, CI checks).
+name: dev
+cluster: zdp-local
+wave: "0"          # rollout order: 0 dev, 1 staging, 2 prod-shared, 3-4 dedicated rings, 5+ other regions
+tier: internal            # internal | shared | dedicated
+residency: any       # any | eu | us  (enforced: CI check + Terraform precondition)
+stage: dev
+owner: platform-team

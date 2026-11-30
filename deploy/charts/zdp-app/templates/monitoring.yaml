@@ -1,0 +1,96 @@
+{{- $ns := .Release.Namespace }}
+{{- $s := .Values.stack.name }}
+{{- $budget := printf "%.6f" (subf 1.0 (float64 .Values.slo.availability)) }}
+{{- $api := printf `namespace="%s",component="api",route=~"/api/.*"` $ns }}
+# Scrape api + worker pods. podTargetLabels copy pod labels onto every series:
+# `stack` (per-tenant visibility) and `rollouts_pod_template_hash` (canary vs stable).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: zdp
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zdp
+  podTargetLabels: [stack, tier, component, rollouts-pod-template-hash]
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+# SLOs as multi-window, multi-burn-rate alerts (Google SRE workbook):
+#   page:   1h AND 5m error ratio > 14.4 x budget  (2% of 30-day budget in 1 h)
+#   ticket: 6h AND 30m error ratio >  6   x budget  (5% of budget in 6 h)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: zdp-slo
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: zdp-slo-recording-{{ $s }}
+      interval: 30s
+      rules:
+        {{- range $w := list "5m" "30m" "1h" "6h" }}
+        - record: zdp:slo_error_ratio:rate{{ $w }}
+          expr: |
+            sum(rate(http_requests_total{ {{- $api -}},code=~"5.."}[{{ $w }}]))
+            / clamp_min(sum(rate(http_requests_total{ {{- $api -}} }[{{ $w }}])), 1e-9)
+          labels: { stack: {{ $s }}, tier: {{ $.Values.stack.tier }} }
+        {{- end }}
+        - record: zdp:slo_burn_rate:1h
+          expr: zdp:slo_error_ratio:rate1h{stack="{{ $s }}"} / {{ $budget }}
+          labels: { stack: {{ $s }} }
+        - record: zdp:latency_p95:5m
+          expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{ {{- $api -}} }[5m])))
+          labels: { stack: {{ $s }} }
+    - name: zdp-slo-alerts-{{ $s }}
+      rules:
+        - alert: ZdpErrorBudgetFastBurn
+          expr: |
+            zdp:slo_error_ratio:rate1h{stack="{{ $s }}"} > (14.4 * {{ $budget }})
+            and zdp:slo_error_ratio:rate5m{stack="{{ $s }}"} > (14.4 * {{ $budget }})
+          for: 2m
+          labels: { severity: {{ ternary "page" "ticket" .Values.slo.paging }}, stack: {{ $s }} }
+          annotations:
+            summary: "{{ $s }}: burning error budget >14x (SLO {{ .Values.slo.availability }})"
+            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdperrorbudgetfastburn
+        - alert: ZdpErrorBudgetSlowBurn
+          expr: |
+            zdp:slo_error_ratio:rate6h{stack="{{ $s }}"} > (6 * {{ $budget }})
+            and zdp:slo_error_ratio:rate30m{stack="{{ $s }}"} > (6 * {{ $budget }})
+          for: 15m
+          labels: { severity: ticket, stack: {{ $s }} }
+          annotations:
+            summary: "{{ $s }}: sustained error-budget burn"
+            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdperrorbudgetslowburn
+        - alert: ZdpLatencyP95High
+          expr: zdp:latency_p95:5m{stack="{{ $s }}"} > {{ .Values.slo.latencyP95Seconds }}
+          for: 10m
+          labels: { severity: {{ ternary "page" "ticket" .Values.slo.paging }}, stack: {{ $s }} }
+          annotations:
+            summary: "{{ $s }}: p95 latency above {{ .Values.slo.latencyP95Seconds }}s"
+            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdplatencyp95high
+        - alert: ZdpQueueBacklog
+          expr: max(worker_queue_depth{namespace="{{ $ns }}"}) > {{ mul .Values.worker.maxReplicas .Values.worker.queueLengthPerPod }}
+          for: 10m
+          labels: { severity: ticket, stack: {{ $s }} }
+          annotations:
+            summary: "{{ $s }}: queue backlog beyond what max workers can absorb"
+            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdpqueuebacklog
+        - alert: ZdpApiNoReadyPods
+          expr: sum(up{namespace="{{ $ns }}",component="api"}) < 1 or absent(up{namespace="{{ $ns }}",component="api"})
+          for: 3m
+          labels: { severity: {{ ternary "page" "ticket" .Values.slo.paging }}, stack: {{ $s }} }
+          annotations:
+            summary: "{{ $s }}: no API pod is being scraped"
+            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdpapinoreadypods
+        - alert: ZdpRolloutAborted
+          # rollout_info's own "namespace" label becomes exported_namespace unless honorLabels is set
+          expr: max by (name) (rollout_info{exported_namespace="{{ $ns }}",phase="Degraded"} or rollout_info{namespace="{{ $ns }}",phase="Degraded"}) == 1
+          for: 1m
+          labels: { severity: ticket, stack: {{ $s }} }
+          annotations:
+            summary: "{{ $s }}: rollout {{`{{ $labels.name }}`}} aborted and rolled back"
+            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdprolloutaborted

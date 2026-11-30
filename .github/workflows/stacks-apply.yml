@@ -1,0 +1,30 @@
+# Tenant onboarding automation for the local target: when a stack.yaml is
+# added/changed on main, (re)apply the per-stack data layer (Postgres, Redis,
+# runtime secret). Argo CD then deploys the app on its own (ApplicationSet).
+# AWS stacks are handled by terraform.yml.
+name: stacks-apply
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/stacks/*/stack.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stacks-apply
+  cancel-in-progress: false
+
+jobs:
+  local:
+    if: vars.LOCAL_RUNNER == 'true'
+    runs-on: [self-hosted, zdp]
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/check-residency.sh
+      - name: terraform apply (local stacks layer)
+        run: |
+          d=infra/live/local/stacks
+          terraform -chdir=$d init -input=false -backend-config=path=$HOME/.zdp/state/local-stacks.tfstate
+          terraform -chdir=$d apply -input=false -auto-approve

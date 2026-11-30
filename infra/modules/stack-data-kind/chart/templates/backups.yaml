@@ -1,0 +1,13 @@
+# Backup storage capability for the local target: the app chart's PreSync
+# pg_dump Job and scripts/restore-test.sh read/write dumps here.
+# (AWS uses RDS automated backups + PITR instead.)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zdp-backups
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.postgres.storageClass }}
+  resources:
+    requests:
+      storage: {{ .Values.backups.storage }}

@@ -1,0 +1,32 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+plan.txt
+crash.log
+infra/live/aws/backend.hcl
+infra/bootstrap/aws/backend.tf
+# keep provider lock files committed (.terraform.lock.hcl)
+
+# Go
+app/zdp
+/bin/
+
+# Evidence tarballs (the evidence/ logs themselves ARE committed - they are a deliverable)
+*.tgz
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials
+.aws/
+awscliv2.zip

@@ -1,0 +1,86 @@
+# GitOps (pull). Every cluster runs its own Argo CD and only deploys the stacks
+# whose stack.yaml says `cluster: <this cluster>`. No central controller holds
+# credentials to every cluster, and EU clusters never pull non-EU workloads.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: zdp
+  namespace: argocd
+spec:
+  description: ZDP application stacks
+  sourceRepos:
+    - {{ .Values.gitops.repoURL | quote }}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "zdp-*"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: zdp-stacks
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: {{ .Values.gitops.repoURL | quote }}
+        revision: {{ .Values.gitops.revision | quote }}
+        files:
+          - path: "deploy/stacks/*/stack.yaml"
+      selector:
+        matchLabels:
+          cluster: {{ .Values.cluster.name | quote }}
+  template:
+    metadata:
+      name: {{ `'zdp-{{ .name }}'` }}
+      labels:
+        zdp.io/stack: {{ `'{{ .name }}'` }}
+        zdp.io/wave: {{ `'{{ .wave }}'` }}
+        zdp.io/tier: {{ `'{{ .tier }}'` }}
+    spec:
+      project: zdp
+      source:
+        repoURL: {{ .Values.gitops.repoURL | quote }}
+        targetRevision: {{ .Values.gitops.revision | quote }}
+        path: deploy/charts/zdp-app
+        helm:
+          releaseName: zdp
+          valueFiles:
+            - {{ `'../../stacks/{{ .name }}/values.yaml'` }}
+            - {{ `'../../stacks/{{ .name }}/image.yaml'` }}
+          valuesObject:
+            stack:
+              name: {{ `'{{ .name }}'` }}
+              tier: {{ `'{{ .tier }}'` }}
+              residency: {{ `'{{ .residency }}'` }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: {{ `'zdp-{{ .name }}'` }}
+      # Argo Rollouts owns HTTPRoute weights during a canary; never revert them.
+      ignoreDifferences:
+        - group: gateway.networking.k8s.io
+          kind: HTTPRoute
+          jsonPointers:
+            - /spec/rules/0/backendRefs
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true        # in-cluster drift is reverted automatically
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - RespectIgnoreDifferences=true
+        managedNamespaceMetadata:
+          labels:
+            zdp.io/stack: {{ `'{{ .name }}'` }}
+            zdp.io/verify-images: "true"
+        retry:
+          limit: 5
+          backoff: { duration: 10s, factor: 2, maxDuration: 3m }

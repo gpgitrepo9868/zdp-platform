@@ -1,0 +1,73 @@
+# Rendered by Terraform templatefile(). Keep names stable: the app chart's
+# AnalysisTemplates and KEDA triggers call http://kps-prometheus.monitoring.svc:9090
+fullnameOverride: kps
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: ${retention}
+    externalLabels:
+      cluster: ${cluster}
+    # pick up PodMonitors / ServiceMonitors / PrometheusRules from every namespace
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: ${storage_class}
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+alertmanager:
+  config:
+    route:
+      receiver: "null"
+      group_by: [alertname, namespace, stack]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        # Pages: fast error-budget burn on any production stack
+        - receiver: oncall
+          matchers: ['severity="page"']
+        - receiver: tickets
+          matchers: ['severity="ticket"']
+    receivers:
+      - name: "null"
+      # Replace with Slack/PagerDuty/Opsgenie. Webhook keeps the demo self-contained.
+      - name: oncall
+        webhook_configs:
+          - url: http://alert-sink.monitoring.svc:8080/page
+            send_resolved: true
+      - name: tickets
+        webhook_configs:
+          - url: http://alert-sink.monitoring.svc:8080/ticket
+            send_resolved: true
+
+# expose the canary hash label on kube_pod_labels (used by worker canary analysis)
+kube-state-metrics:
+  metricLabelsAllowlist:
+    - pods=[rollouts-pod-template-hash,stack,component]
+
+grafana:
+  adminPassword: ${grafana_password}
+  defaultDashboardsTimezone: browser
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL
+
+%{ if is_local ~}
+# kind runs control-plane components on localhost; their metrics are not reachable
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+%{ endif ~}

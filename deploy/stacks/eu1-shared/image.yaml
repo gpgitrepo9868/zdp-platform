@@ -1,0 +1,5 @@
+# Managed by scripts/promote.sh - do not edit by hand.
+# Promotion copies the same signed digest from one stack to the next.
+image:
+  digest: ""
+  tag: ""

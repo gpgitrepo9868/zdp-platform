@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pg-app-credentials
+type: kubernetes.io/basic-auth
+stringData:
+  username: app
+  password: {{ .Values.postgres.password | quote }}
+---
+# CloudNativePG cluster: services pg-rw (primary), pg-ro (replicas).
+# With instances >= 2 the operator does automated failover, like RDS Multi-AZ.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+spec:
+  instances: {{ .Values.postgres.instances }}
+  imageName: ghcr.io/cloudnative-pg/postgresql:17
+  primaryUpdateStrategy: unsupervised
+  storage:
+    size: {{ .Values.postgres.storage }}
+    storageClass: {{ .Values.postgres.storageClass }}
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+      secret:
+        name: pg-app-credentials
+  postgresql:
+    parameters:
+      max_connections: {{ .Values.postgres.maxConnections | quote }}
+  affinity:
+    topologyKey: topology.kubernetes.io/zone
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: platform-config
+description: Cluster-wide ZDP platform objects (Gateway, secret store, GitOps, policies, dashboards).
+type: application
+version: 0.1.0

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: zdp-app
+description: One template for every stack (shared, dedicated tenants, dev/staging). Per-stack differences live in deploy/stacks/<name>/values.yaml.
+type: application
+version: 1.0.0

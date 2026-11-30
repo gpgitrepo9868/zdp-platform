@@ -1,0 +1,10 @@
+# Dedicated tenant: own namespace, database and queue; 99.95% SLO.
+api:
+  minReplicas: 2
+  maxReplicas: 8
+  canary: { pause: 1m }
+worker:
+  minReplicas: 1
+  maxReplicas: 8
+  canary: { pause: 1m }
+slo: { availability: 0.9995, paging: true }

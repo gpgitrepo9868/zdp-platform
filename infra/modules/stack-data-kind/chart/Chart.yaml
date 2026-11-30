@@ -1,0 +1,5 @@
+apiVersion: v2
+name: stack-data
+description: Local per-stack data services (CloudNativePG Postgres + Redis). Stand-in for RDS + ElastiCache.
+type: application
+version: 0.1.0

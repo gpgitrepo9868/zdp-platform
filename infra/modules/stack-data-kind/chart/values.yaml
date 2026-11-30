@@ -1,0 +1,13 @@
+postgres:
+  instances: 1
+  storage: 2Gi
+  storageClass: standard
+  password: change-me
+  maxConnections: 200
+redis:
+  image: redis:7.4-alpine
+  password: change-me
+  storage: 1Gi
+  storageClass: standard
+backups:
+  storage: 2Gi

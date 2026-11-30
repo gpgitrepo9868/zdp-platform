@@ -1,0 +1,18 @@
+cluster:
+  name: zdp-local
+  region: local-eu
+  jurisdiction: eu
+secretStore:
+  kind: kubernetes          # aws | kubernetes
+  region: ""
+  namespace: zdp-secrets
+  service_account: eso-reader
+gitops:
+  repoURL: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__.git
+  revision: main
+imagePolicy:
+  enabled: true
+  enforce: true
+  image: ghcr.io/__github_owner__/zdp-app*
+  subject: ""
+  issuer: https://token.actions.githubusercontent.com

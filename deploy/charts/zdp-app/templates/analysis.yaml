@@ -1,0 +1,77 @@
+{{- if or .Values.image.digest .Values.image.tag }}
+{{- $ns := .Release.Namespace }}
+{{- $hash := "{{args.canary-hash}}" }}
+{{- $sel := printf `namespace="%s",component="api",route=~"/api/.*",rollouts_pod_template_hash="%s"` $ns $hash }}
+# Gates evaluated continuously from the first canary step. Queries select ONLY
+# the canary pods (pod-template-hash), so a bad canary cannot hide behind
+# healthy stable traffic. failureLimit 1 => two bad samples (~60 s) abort.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: zdp-api-canary-health
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: canary-5xx-ratio
+      interval: 30s
+      failureLimit: 1
+      # empty/NaN = not enough canary traffic yet -> not a failure
+      successCondition: "len(result) == 0 || isNaN(result[0]) || result[0] <= {{ .Values.api.canary.maxErrorRate }}"
+      provider:
+        prometheus:
+          address: {{ .Values.prometheus.address }}
+          query: |
+            (
+              sum(rate(http_requests_total{ {{- $sel -}},code=~"5.."}[1m]))
+              /
+              sum(rate(http_requests_total{ {{- $sel -}} }[1m]))
+            )
+            and on() (sum(rate(http_requests_total{ {{- $sel -}} }[1m])) > {{ .Values.api.canary.minRPS }})
+    - name: canary-p95-latency
+      interval: 30s
+      failureLimit: 1
+      successCondition: "len(result) == 0 || isNaN(result[0]) || result[0] <= {{ .Values.api.canary.maxP95Seconds }}"
+      provider:
+        prometheus:
+          address: {{ .Values.prometheus.address }}
+          query: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{ {{- $sel -}} }[2m])))
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: zdp-worker-canary-health
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: canary-job-failure-ratio
+      interval: 30s
+      failureLimit: 1
+      successCondition: "len(result) == 0 || isNaN(result[0]) || result[0] <= {{ .Values.worker.canary.maxFailureRate }}"
+      provider:
+        prometheus:
+          address: {{ .Values.prometheus.address }}
+          query: |
+            sum(rate(worker_jobs_total{namespace="{{ $ns }}",rollouts_pod_template_hash="{{ $hash }}",result="failed"}[2m]))
+            /
+            sum(rate(worker_jobs_total{namespace="{{ $ns }}",rollouts_pod_template_hash="{{ $hash }}"}[2m]))
+    - name: canary-pods-not-crashing
+      interval: 30s
+      failureLimit: 1
+      successCondition: "len(result) == 0 || result[0] == 0"
+      provider:
+        prometheus:
+          address: {{ .Values.prometheus.address }}
+          query: |
+            sum(increase(kube_pod_container_status_restarts_total{namespace="{{ $ns }}",container="worker"}[2m])
+              * on(namespace, pod) group_left() kube_pod_labels{namespace="{{ $ns }}",label_rollouts_pod_template_hash="{{ $hash }}"})
+{{- end }}

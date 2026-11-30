@@ -1,0 +1,11 @@
+# Shared stack on AWS eu-central-1 (second target). ElastiCache requires TLS;
+# backups are RDS automated snapshots + PITR, so no pre-sync pg_dump.
+redis: { tls: true }
+backup: { preSync: false }
+api:
+  minReplicas: 2
+  maxReplicas: 12
+worker:
+  minReplicas: 1
+  maxReplicas: 12
+slo: { availability: 0.999, paging: true }

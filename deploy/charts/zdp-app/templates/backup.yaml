@@ -1,0 +1,57 @@
+{{- if .Values.backup.preSync }}
+# Pre-deploy logical backup (Argo CD PreSync hook): taken before every sync, so
+# if a release ships a non-backward-compatible migration we can restore the
+# exact pre-release state. Clouds use managed snapshots/PITR instead.
+# The PVC "zdp-backups" is created by the provider layer (stack-data-kind).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: zdp-predeploy-backup
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels: {{- include "zdp.labels" . | nindent 8 }}
+        component: backup
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70          # postgres user in the alpine image
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: pg-dump
+          image: postgres:17-alpine
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                # optional: the very first sync runs before the secret exists
+                secretKeyRef: { name: zdp-runtime, key: DATABASE_URL, optional: true }
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              if [ -z "${DATABASE_URL:-}" ]; then echo "first deploy: no database yet, skipping"; exit 0; fi
+              f=/backups/predeploy-$(date -u +%Y%m%dT%H%M%SZ).dump
+              pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" -f "$f"
+              echo "backup written: $f ($(du -h "$f" | cut -f1))"
+              ls -1t /backups/predeploy-*.dump | tail -n +{{ add1 .Values.backup.keep }} | xargs -r rm -f
+              ls -lh /backups
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: backups, mountPath: /backups }
+      volumes:
+        - name: backups
+          persistentVolumeClaim:
+            claimName: zdp-backups
+{{- end }}

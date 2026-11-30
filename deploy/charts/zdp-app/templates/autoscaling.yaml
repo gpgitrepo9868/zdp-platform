@@ -1,0 +1,78 @@
+{{- if or .Values.image.digest .Values.image.tag }}
+{{- if .Values.autoscaling.enabled }}
+{{- $ns := .Release.Namespace }}
+# Fast-up / slow-down HPA behaviour shared by both scalers:
+#   up:   no stabilisation; +100% or +10 pods every 15 s (whichever is larger)
+#         => 2 -> 30 pods in ~60 s once the metric moves
+#   down: 5 min stabilisation, at most -20% per minute (no flapping, gentle drain)
+
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: zdp-api
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    name: zdp-api
+  minReplicaCount: {{ .Values.api.minReplicas }}
+  maxReplicaCount: {{ .Values.api.maxReplicas }}
+  pollingInterval: {{ .Values.autoscaling.pollingInterval }}
+  cooldownPeriod: {{ .Values.autoscaling.cooldownPeriod }}
+  {{- include "zdp.hpaBehavior" . | nindent 2 }}
+  triggers:
+    # Primary: request rate per pod (leading indicator; CPU lags)
+    - type: prometheus
+      metadata:
+        serverAddress: {{ .Values.prometheus.address }}
+        query: sum(rate(http_requests_total{namespace="{{ $ns }}",component="api",route=~"/api/.*"}[1m]))
+        threshold: {{ .Values.api.targetRPSPerPod | quote }}
+    # Safety net: CPU utilisation of requests
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: {{ .Values.api.targetCPUPercent | quote }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: zdp-redis
+spec:
+  secretTargetRef:
+    - { parameter: address, name: zdp-runtime, key: REDIS_ADDR }
+    - { parameter: password, name: zdp-runtime, key: REDIS_PASSWORD }
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: zdp-worker
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    name: zdp-worker
+  minReplicaCount: {{ .Values.worker.minReplicas }}
+  maxReplicaCount: {{ .Values.worker.maxReplicas }}
+  pollingInterval: {{ .Values.autoscaling.pollingInterval }}
+  cooldownPeriod: {{ .Values.autoscaling.cooldownPeriod }}
+  {{- include "zdp.hpaBehavior" . | nindent 2 }}
+  triggers:
+    # Queue depth: desired = ceil(pending / queueLengthPerPod)
+    - type: redis
+      authenticationRef: { name: zdp-redis }
+      metadata:
+        listName: {{ printf "%s:pending" .Values.redis.queue }}
+        listLength: {{ .Values.worker.queueLengthPerPod | quote }}
+        activationListLength: "0"
+        enableTLS: {{ .Values.redis.tls | quote }}
+    # In-flight work: never scale below what is needed for jobs already running,
+    # so a drained queue does not shrink the fleet while 60 s jobs are mid-flight.
+    - type: prometheus
+      metadata:
+        serverAddress: {{ .Values.prometheus.address }}
+        query: sum(worker_jobs_in_flight{namespace="{{ $ns }}"})
+        threshold: {{ .Values.worker.concurrency | quote }}
+{{- end }}
+{{- end }}

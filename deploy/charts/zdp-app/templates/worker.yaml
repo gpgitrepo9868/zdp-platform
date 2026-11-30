@@ -1,0 +1,83 @@
+{{- if or .Values.image.digest .Values.image.tag }}
+{{- $c := dict "component" "worker" -}}
+# Worker: no request traffic to split, so the canary is by replica ratio
+# (20% -> 50% -> 100% of pods run the new version), gated on the canary pods'
+# job failure ratio. Drain-safe: SIGTERM => finish in-flight job, then exit.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: zdp-worker
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+    component: worker
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.worker.minReplicas }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 900
+  selector:
+    matchLabels: {{- include "zdp.selector" $c | nindent 6 }}
+  strategy:
+    canary:
+      maxSurge: "25%"
+      maxUnavailable: 0
+      analysis:
+        templates:
+          - templateName: zdp-worker-canary-health
+        startingStep: 1
+        args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
+      steps:
+        {{- range .Values.worker.canary.steps }}
+        - setWeight: {{ . }}
+        - pause: { duration: {{ $.Values.worker.canary.pause }} }
+        {{- end }}
+  template:
+    metadata:
+      labels: {{- include "zdp.labels" . | nindent 8 }}
+        component: worker
+      {{- with .Values.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "zdp.podSecurity" . | nindent 6 }}
+      terminationGracePeriodSeconds: {{ .Values.worker.terminationGracePeriodSeconds }}
+      {{- include "zdp.spread" $c | nindent 6 }}
+      containers:
+        - name: worker
+          image: {{ include "zdp.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/app/worker"]
+          ports:
+            - { name: http, containerPort: 9090 }
+          envFrom:
+            - secretRef: { name: zdp-runtime }
+          env:
+            {{- include "zdp.commonEnv" . | nindent 12 }}
+            - { name: RUN_MIGRATIONS, value: "false" }
+            - { name: DB_MAX_CONNS, value: {{ .Values.worker.dbMaxConns | quote }} }
+            - { name: WORKER_CONCURRENCY, value: {{ .Values.worker.concurrency | quote }} }
+            - { name: JOB_MAX_DURATION, value: "60s" }
+            - { name: JOB_FAILURE_RATE, value: {{ .Values.faultInjection.jobFailureRate | quote }} }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          {{- include "zdp.containerSecurity" . | nindent 10 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: zdp-worker
+  labels: {{- include "zdp.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: {{ .Values.pdb.worker.maxUnavailable }}
+  selector:
+    matchLabels: {{- include "zdp.selector" $c | nindent 6 }}
+{{- end }}

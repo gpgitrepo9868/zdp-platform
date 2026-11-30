@@ -1,0 +1,35 @@
+{{- if .Values.imagePolicy.enabled }}
+# Admission control: a Pod in a stack namespace may only run our app image if
+# it carries a cosign keyless signature made by OUR ci.yml on main. Images that
+# were pushed but failed the scan are never signed, so they can never run.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: zdp-verify-image-signature
+spec:
+  background: false
+  webhookTimeoutSeconds: 30
+  rules:
+    - name: verify-cosign-keyless
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchLabels:
+                  zdp.io/verify-images: "true"
+      verifyImages:
+        - imageReferences:
+            - {{ .Values.imagePolicy.image | quote }}
+          failureAction: {{ ternary "Enforce" "Audit" .Values.imagePolicy.enforce }}
+          mutateDigest: true
+          verifyDigest: true
+          required: true
+          attestors:
+            - entries:
+                - keyless:
+                    subject: {{ .Values.imagePolicy.subject | quote }}
+                    issuer: {{ .Values.imagePolicy.issuer | quote }}
+                    rekor:
+                      url: https://rekor.sigstore.dev
+{{- end }}

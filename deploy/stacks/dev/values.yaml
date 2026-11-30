@@ -1,0 +1,10 @@
+# dev: smallest footprint, fastest canary (still fully gated)
+api:
+  minReplicas: 1
+  maxReplicas: 4
+  canary: { pause: 45s }
+worker:
+  minReplicas: 1
+  maxReplicas: 4
+  canary: { pause: 45s }
+slo: { availability: 0.99, paging: false }

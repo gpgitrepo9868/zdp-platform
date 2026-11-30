@@ -1,0 +1,11 @@
+# Shared production stack: 99.9% SLO, sized for 15x peak (docs/CAPACITY.md).
+# Local laptop caps maxReplicas lower than production would.
+api:
+  minReplicas: 3
+  maxReplicas: 20
+  canary: { pause: 2m }
+worker:
+  minReplicas: 2
+  maxReplicas: 20
+  canary: { pause: 2m }
+slo: { availability: 0.999, paging: true }

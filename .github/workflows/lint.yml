@@ -1,0 +1,63 @@
+# Static checks on every PR: IaC, chart rendering for EVERY stack, policy checks.
+name: lint
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with: { terraform_version: "~1.13" }
+      - run: terraform fmt -check -recursive infra
+      - name: validate every root (no backend)
+        run: |
+          for d in infra/bootstrap/aws infra/live/local/* infra/live/aws/*; do
+            [ -f "$d/main.tf" ] || continue
+            echo "::group::$d"
+            terraform -chdir="$d" init -backend=false -input=false >/dev/null
+            terraform -chdir="$d" validate
+            echo "::endgroup::"
+          done
+
+  charts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - name: install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz -C /usr/local/bin kubeconform
+      - name: render + schema-validate the app chart for every stack
+        run: |
+          CAT='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          for d in deploy/stacks/*/; do
+            s=$(basename "$d")
+            st="$d/stack.yaml"
+            helm template zdp deploy/charts/zdp-app -n "zdp-$s" \
+              -f "$d/values.yaml" -f "$d/image.yaml" \
+              --set stack.name="$s" --set stack.tier="$(yq '.tier' "$st")" --set stack.residency="$(yq '.residency' "$st")" \
+              --set image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+              > "/tmp/$s.yaml"
+            kubeconform -strict -summary -kubernetes-version 1.34.0 \
+              -schema-location default -schema-location "$CAT" "/tmp/$s.yaml"
+          done
+      - run: helm lint deploy/charts/zdp-app infra/modules/platform/charts/platform-config infra/modules/stack-data-kind/chart
+
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: data residency (stack -> cluster jurisdiction)
+        run: scripts/check-residency.sh
+      - name: migration safety
+        run: scripts/check-migrations.sh origin/main
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh
