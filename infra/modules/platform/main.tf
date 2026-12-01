@@ -119,6 +119,37 @@ resource "helm_release" "kyverno" {
   chart            = "kyverno"
   version          = var.versions.kyverno
   wait             = true
+  # The platform uses Kyverno for ONE thing: admission-time verification of
+  # image signatures (failureAction Enforce). That needs only the admission
+  # controller. Observed on the local cluster (2026-12-01): the reports
+  # controller used ~3.9 CPU cores and the background controller crash-looped
+  # while kube-apiserver kept restarting. Policy reports, background scans,
+  # generate/mutate-existing and cleanup policies are not used, so those
+  # controllers are switched off.
+  # crds.migration: the chart's post-upgrade hook deletes its own
+  # ServiceAccount (hook-succeeded) before the migration Job (higher weight)
+  # starts, so every `helm upgrade` left a Job failing with
+  # "serviceaccount kyverno-migrate-resources not found". Fresh installs have
+  # nothing to migrate.
+  values = [yamlencode({
+    crds                 = { migration = { enabled = false } }
+    backgroundController = { enabled = false }
+    cleanupController    = { enabled = false }
+    reportsController    = { enabled = false }
+    features = {
+      admissionReports = { enabled = false }
+      backgroundScan   = { enabled = false }
+      policyReports    = { enabled = false }
+    }
+    admissionController = {
+      container = {
+        resources = {
+          requests = { cpu = "100m", memory = "128Mi" }
+          limits   = { memory = "384Mi" }
+        }
+      }
+    }
+  })]
 }
 
 resource "helm_release" "cluster_autoscaler" {

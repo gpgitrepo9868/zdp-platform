@@ -397,4 +397,7 @@ For every file, be able to say: what it does, why it exists, what breaks without
 | Laptop out of memory | Delete `deploy/stacks/tenant-initech` and `staging` folders, `make local-stacks`, push. |
 | EKS nodes never join / instance launch fails | Free plan only allows free-tier-eligible types - keep `m7i-flex.large` (or `c7i-flex.large`). |
 | RDS: backup retention / Free-tier error | Keep `backup_retention_days = 1` on the free plan. |
+| Many controllers restart together; kube-apiserver restarts | Leader-elected controllers exit when the API server is unavailable. Run `make platform-status` and read the apiserver termination reason. On WSL2, also check the VM's memory (`free -h`); raise it in `%UserProfile%\.wslconfig` (`[wsl2]` `memory=12GB`, `processors=8`) and run `wsl --shutdown` from Windows - the kind containers come back with their data. |
+| `kyverno-migrate-resources`: serviceaccount not found | Chart hook bug on `helm upgrade` (its ServiceAccount is deleted before the Job runs). Disabled in `infra/modules/platform/main.tf` (`crds.migration.enabled=false`). The leftover failed Job can be removed with `kubectl -n kyverno delete job kyverno-migrate-resources` (a finished Job, no data). |
+| `kyverno-reports-controller` using several CPU cores | Not needed for signature enforcement; disabled in the platform module. |
 | `promote.sh`: cosign verify failed | Wrong owner/repo in identity, or digest built by a PR/branch run (only `main` builds are signed). |

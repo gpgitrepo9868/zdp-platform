@@ -10,6 +10,8 @@ STACK        ?= prod-shared
 STACKS       ?= prod-shared
 SCALE        ?= 0.2
 LOCAL_CTX    := kind-zdp-local
+# Fewer concurrent Helm installs = less load on a laptop API server (WSL2).
+TF_PARALLELISM ?= 3
 TF           := terraform
 AWS_BUCKET    = $(shell sed -n 's/^bucket *= *"\(.*\)"/\1/p' infra/live/aws/backend.hcl 2>/dev/null)
 
@@ -48,7 +50,7 @@ local-cluster: ## Layer 1: kind cluster + CNPG + local secret store
 	$(call tf_local,cluster,apply,-auto-approve)
 
 local-platform: ## Layer 2: gateway, argo, rollouts, keda, prometheus, eso, kyverno
-	$(call tf_local,platform,apply,-auto-approve)
+	$(call tf_local,platform,apply,-auto-approve -parallelism=$(TF_PARALLELISM))
 
 local-stacks: ## Layer 3: per-stack Postgres/Redis/secrets from deploy/stacks
 	$(call tf_local,stacks,apply,-auto-approve)
@@ -64,6 +66,9 @@ local-plan: ## Plan all local layers (drift check)
 local-down: ## Delete the kind cluster and local state
 	kind delete cluster --name zdp-local
 	rm -f $(STATE_DIR)/local-*.tfstate*
+
+platform-status: ## Read-only health report of the platform layer (Terraform state, Helm, pods, API server)
+	scripts/platform-status.sh
 
 status: ## Argo CD apps + rollouts across all stacks
 	kubectl --context $(LOCAL_CTX) -n argocd get applications
@@ -141,6 +146,6 @@ aws-down: ## Destroy AWS stacks -> platform -> cluster (stop paying)
 	-$(call tf_aws,platform,destroy,-auto-approve)
 	$(call tf_aws,cluster,destroy,-auto-approve)
 
-.PHONY: help tools-check configure test lint local-cluster local-platform local-stacks local-up local-plan local-down status \
+.PHONY: help tools-check configure test lint local-cluster local-platform local-stacks local-up local-plan local-down platform-status status \
   argocd-ui grafana-ui prometheus-ui rollouts-ui app-port-forward traffic-on traffic-off load-baseline load-peak \
   deploy-under-load bad-release restore-test evidence-pack aws-bootstrap aws-cluster aws-kubeconfig aws-platform aws-stacks aws-up aws-down

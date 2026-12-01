@@ -10,12 +10,14 @@ Senior DevOps assignment. One platform that provisions infrastructure on **two t
 
 ## Built vs described
 
+**Current state (2026-12-01):** kind cluster and per-stack Postgres/Redis are running; the platform layer did not finish (Argo CD and platform-config missing), so no application stack is deployed yet and no evidence item has been produced. Fixes are committed but not yet verified - see the incident note.
+
 Legend: **Built** = code in this repo. **Run** = executed with evidence in `evidence/` (fill in the date/target as you run each item). **Described** = design only, not built.
 
 | Requirement | Status | Where |
 |---|---|---|
 | Provider / platform / app layers, provider contract | Built | `infra/modules/{provider-kind,provider-aws,platform,stack-data-*}` |
-| Two targets: kind + AWS EKS | Built (kind: run __; AWS: run __) | `infra/live/{local,aws}` |
+| Two targets: kind + AWS EKS | Built. kind: layers 1 + 3 running, layer 2 incomplete (2026-12-01, see `evidence/2026-12-01-platform-incident.md`). AWS: not run | `infra/live/{local,aws}` |
 | Empty account -> platform, no console steps | Built | `scripts/aws-bootstrap.sh`, `make aws-up` (only `aws configure` is manual) |
 | Remote state + locking | Built | S3 backend with `use_lockfile` (no DynamoDB) |
 | Drift detection | Built | `.github/workflows/drift.yml` (Terraform) + Argo CD selfHeal (cluster) |

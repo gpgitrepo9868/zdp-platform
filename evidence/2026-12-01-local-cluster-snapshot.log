@@ -1,0 +1,159 @@
+asus@LAPTOP-7V00CDFE:~/zdp-platform$ kind get clusters
+zdp-local
+asus@LAPTOP-7V00CDFE:~/zdp-platform$ kubectl get nodes -o wide
+NAME                      STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION                      CONTAINER-RUNTIME
+zdp-local-control-plane   Ready    control-plane   23h   v1.34.0   172.19.0.4    <none>        Debian GNU/Linux 12 (bookworm)   6.18.33.1-microsoft-standard-WSL2   containerd://2.1.3
+zdp-local-worker          Ready    <none>          23h   v1.34.0   172.19.0.3    <none>        Debian GNU/Linux 12 (bookworm)   6.18.33.1-microsoft-standard-WSL2   containerd://2.1.3
+zdp-local-worker2         Ready    <none>          23h   v1.34.0   172.19.0.2    <none>        Debian GNU/Linux 12 (bookworm)   6.18.33.1-microsoft-standard-WSL2   containerd://2.1.3
+zdp-local-worker3         Ready    <none>          23h   v1.34.0   172.19.0.5    <none>        Debian GNU/Linux 12 (bookworm)   6.18.33.1-microsoft-standard-WSL2   containerd://2.1.3
+asus@LAPTOP-7V00CDFE:~/zdp-platform$ kubectl get pods -A
+NAMESPACE              NAME                                                READY   STATUS             RESTARTS         AGE
+argo-rollouts          argo-rollouts-5cddcc966c-2skmh                      1/1     Running            16 (2m36s ago)   20h
+argo-rollouts          argo-rollouts-5cddcc966c-qz8xq                      1/1     Running            18 (13m ago)     20h
+argo-rollouts          argo-rollouts-dashboard-846b98b68f-h9jfx            1/1     Running            1 (19m ago)      20h
+cnpg-system            cnpg-cloudnative-pg-567d8959fb-27swk                1/1     Running            19 (83s ago)     23h
+envoy-gateway-system   envoy-gateway-5d459cf46-2bznf                       1/1     Running            18 (108s ago)    23h
+external-secrets       external-secrets-58947c8586-f689q                   1/1     Running            4 (16m ago)      23h
+external-secrets       external-secrets-cert-controller-56764cd4bb-nq7mw   1/1     Running            4 (16m ago)      23h
+external-secrets       external-secrets-webhook-d6cf857d4-k7428            1/1     Running            2 (19m ago)      23h
+keda                   keda-admission-webhooks-867bf9c74f-7whh4            1/1     Running            4 (17m ago)      20h
+keda                   keda-operator-fb8c76dbd-2m62s                       0/1     CrashLoopBackOff   12 (2m36s ago)   20h
+keda                   keda-operator-metrics-apiserver-67fb5d96f-vpft5     1/1     Running            7 (16m ago)      20h
+kube-system            coredns-66bc5c9577-jl98s                            1/1     Running            1 (19m ago)      23h
+kube-system            coredns-66bc5c9577-w598c                            1/1     Running            1 (19m ago)      23h
+kube-system            etcd-zdp-local-control-plane                        1/1     Running            0                19m
+kube-system            kindnet-4jwtm                                       1/1     Running            1 (19m ago)      23h
+kube-system            kindnet-9v8dn                                       1/1     Running            1 (19m ago)      23h
+kube-system            kindnet-gzczb                                       1/1     Running            1 (19m ago)      23h
+kube-system            kindnet-pjvk2                                       1/1     Running            1 (19m ago)      23h
+kube-system            kube-apiserver-zdp-local-control-plane              1/1     Running            2 (53s ago)      19m
+kube-system            kube-controller-manager-zdp-local-control-plane     1/1     Running            17 (2m37s ago)   23h
+kube-system            kube-proxy-89n7g                                    1/1     Running            1 (19m ago)      23h
+kube-system            kube-proxy-jxbws                                    1/1     Running            1 (19m ago)      23h
+kube-system            kube-proxy-wt7v9                                    1/1     Running            1 (19m ago)      23h
+kube-system            kube-proxy-xdjgk                                    1/1     Running            1 (19m ago)      23h
+kube-system            kube-scheduler-zdp-local-control-plane              1/1     Running            14 (2m32s ago)   23h
+kube-system            metrics-server-7f6b8b4497-jll4r                     1/1     Running            7 (17m ago)      23h
+kyverno                kyverno-admission-controller-58c4b55b6d-9tm46       1/1     Running            13 (2m36s ago)   23h
+kyverno                kyverno-background-controller-5b98ff55c4-8qnpv      0/1     CrashLoopBackOff   13 (84s ago)     23h
+kyverno                kyverno-cleanup-controller-7cd4479b7c-dgn9d         1/1     Running            13 (2m36s ago)   23h
+kyverno                kyverno-migrate-resources-5x2tb                     0/1     Error              0                21h
+kyverno                kyverno-reports-controller-d5d7b76c8-rx8wj          1/1     Running            12 (112s ago)    23h
+local-path-storage     local-path-provisioner-7b8c8ddbd6-hk544             1/1     Running            4 (16m ago)      23h
+monitoring             alertmanager-kps-alertmanager-0                     2/2     Running            2 (19m ago)      23h
+monitoring             kps-grafana-7656fc985c-9nnh2                        2/3     CrashLoopBackOff   6 (77s ago)      23h
+monitoring             kps-kube-state-metrics-54fccf95fc-jvq2k             0/1     CrashLoopBackOff   14 (97s ago)     23h
+monitoring             kps-operator-5648bc9798-9bg7p                       1/1     Running            9 (17m ago)      23h
+monitoring             kps-prometheus-node-exporter-9zpnc                  1/1     Running            2 (19m ago)      23h
+monitoring             kps-prometheus-node-exporter-gwsbv                  1/1     Running            1 (19m ago)      23h
+monitoring             kps-prometheus-node-exporter-k59lp                  1/1     Running            1 (19m ago)      23h
+monitoring             kps-prometheus-node-exporter-wcd2s                  1/1     Running            2 (19m ago)      23h
+monitoring             prometheus-kps-prometheus-0                         2/2     Running            2 (19m ago)      23h
+zdp-dev                pg-1                                                1/1     Running            4 (19m ago)      20h
+zdp-dev                redis-0                                             1/1     Running            1 (19m ago)      21h
+zdp-prod-shared        pg-1                                                1/1     Running            3 (19m ago)      20h
+zdp-prod-shared        redis-0                                             1/1     Running            1 (19m ago)      21h
+zdp-staging            pg-1                                                1/1     Running            3 (19m ago)      20h
+zdp-staging            redis-0                                             1/1     Running            1 (19m ago)      21h
+zdp-tenant-acme        pg-1                                                1/1     Running            4 (19m ago)      20h
+zdp-tenant-acme        pg-2                                                1/1     Running            2 (12m ago)      20h
+zdp-tenant-acme        redis-0                                             1/1     Running            1 (19m ago)      21h
+zdp-tenant-globex      pg-1                                                1/1     Running            5 (19m ago)      20h
+zdp-tenant-globex      pg-2                                                1/1     Running            2 (14m ago)      20h
+zdp-tenant-globex      redis-0                                             1/1     Running            1 (19m ago)      21h
+zdp-tenant-initech     pg-1                                                1/1     Running            4 (19m ago)      20h
+zdp-tenant-initech     pg-2                                                1/1     Running            2 (14m ago)      20h
+zdp-tenant-initech     redis-0                                             1/1     Running            1 (19m ago)      21h
+asus@LAPTOP-7V00CDFE:~/zdp-platform$ kubectl top nodes
+NAME                      CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)
+zdp-local-control-plane   586m         3%       1601Mi          20%
+zdp-local-worker          5317m        33%      1296Mi          16%
+zdp-local-worker2         848m         5%       1529Mi          20%
+zdp-local-worker3         592m         3%       1413Mi          18%
+asus@LAPTOP-7V00CDFE:~/zdp-platform$ kubectl top pods -A --sort-by=memory
+NAMESPACE              NAME                                                CPU(cores)   MEMORY(bytes)
+kube-system            kube-apiserver-zdp-local-control-plane              232m         1043Mi
+monitoring             kps-grafana-7656fc985c-9nnh2                        171m         540Mi
+monitoring             prometheus-kps-prometheus-0                         60m          418Mi
+kube-system            kube-controller-manager-zdp-local-control-plane     53m          132Mi
+external-secrets       external-secrets-cert-controller-56764cd4bb-nq7mw   20m          122Mi
+kyverno                kyverno-reports-controller-d5d7b76c8-rx8wj          3889m        121Mi
+zdp-tenant-globex      pg-1                                                13m          105Mi
+kube-system            etcd-zdp-local-control-plane                        112m         103Mi
+zdp-prod-shared        pg-1                                                17m          101Mi
+zdp-tenant-acme        pg-1                                                14m          98Mi
+kyverno                kyverno-admission-controller-58c4b55b6d-9tm46       17m          97Mi
+zdp-staging            pg-1                                                19m          96Mi
+zdp-tenant-initech     pg-1                                                19m          96Mi
+envoy-gateway-system   envoy-gateway-5d459cf46-2bznf                       10m          96Mi
+kyverno                kyverno-background-controller-5b98ff55c4-8qnpv      293m         86Mi
+zdp-tenant-initech     pg-2                                                19m          80Mi
+zdp-tenant-globex      pg-2                                                13m          79Mi
+zdp-tenant-acme        pg-2                                                12m          77Mi
+zdp-dev                pg-1                                                17m          75Mi
+external-secrets       external-secrets-58947c8586-f689q                   8m           73Mi
+kyverno                kyverno-cleanup-controller-7cd4479b7c-dgn9d         24m          71Mi
+keda                   keda-operator-metrics-apiserver-67fb5d96f-vpft5     12m          66Mi
+argo-rollouts          argo-rollouts-5cddcc966c-qz8xq                      13m          64Mi
+monitoring             alertmanager-kps-alertmanager-0                     7m           62Mi
+cnpg-system            cnpg-cloudnative-pg-567d8959fb-27swk                7m           61Mi
+kube-system            metrics-server-7f6b8b4497-jll4r                     10m          55Mi
+monitoring             kps-operator-5648bc9798-9bg7p                       7m           53Mi
+argo-rollouts          argo-rollouts-5cddcc966c-2skmh                      4m           50Mi
+external-secrets       external-secrets-webhook-d6cf857d4-k7428            1m           49Mi
+kube-system            kube-scheduler-zdp-local-control-plane              15m          47Mi
+kube-system            coredns-66bc5c9577-w598c                            5m           42Mi
+kube-system            kindnet-9v8dn                                       93m          37Mi
+kube-system            kube-proxy-jxbws                                    4m           36Mi
+kube-system            coredns-66bc5c9577-jl98s                            5m           36Mi
+kube-system            kube-proxy-wt7v9                                    4m           36Mi
+kube-system            kindnet-4jwtm                                       90m          35Mi
+kube-system            kindnet-gzczb                                       94m          35Mi
+kube-system            kube-proxy-89n7g                                    2m           35Mi
+keda                   keda-admission-webhooks-867bf9c74f-7whh4            3m           33Mi
+kube-system            kube-proxy-xdjgk                                    5m           33Mi
+kube-system            kindnet-pjvk2                                       89m          30Mi
+local-path-storage     local-path-provisioner-7b8c8ddbd6-hk544             2m           23Mi
+monitoring             kps-prometheus-node-exporter-wcd2s                  5m           17Mi
+monitoring             kps-prometheus-node-exporter-k59lp                  4m           17Mi
+monitoring             kps-prometheus-node-exporter-9zpnc                  4m           17Mi
+monitoring             kps-prometheus-node-exporter-gwsbv                  3m           16Mi
+argo-rollouts          argo-rollouts-dashboard-846b98b68f-h9jfx            1m           15Mi
+zdp-tenant-globex      redis-0                                             6m           4Mi
+zdp-prod-shared        redis-0                                             7m           4Mi
+zdp-tenant-acme        redis-0                                             6m           3Mi
+zdp-staging            redis-0                                             6m           3Mi
+zdp-dev                redis-0                                             6m           3Mi
+zdp-tenant-initech     redis-0                                             6m           3Mi
+asus@LAPTOP-7V00CDFE:~/zdp-platform$ kubectl get events -A --sort-by=.lastTimestamp | tail -30
+kube-system            103s        Normal    LeaderElection                 lease/kube-controller-manager                                    zdp-local-control-plane_b1ab91d4-0a07-4f23-a427-968280f59078 became leader
+monitoring             102s        Warning   Failed                         pod/kps-grafana-7656fc985c-9nnh2                                 Error: failed to sync secret cache: timed out waiting for the condition
+monitoring             102s        Normal    Pulled                         pod/kps-grafana-7656fc985c-9nnh2                                 Container image "quay.io/kiwigrid/k8s-sidecar:2.14.3" already present on machine
+default                101s        Normal    RegisteredNode                 node/zdp-local-control-plane                                     Node zdp-local-control-plane event: Registered Node zdp-local-control-plane in Controller
+default                101s        Normal    RegisteredNode                 node/zdp-local-worker2                                           Node zdp-local-worker2 event: Registered Node zdp-local-worker2 in Controller
+monitoring             101s        Normal    Created                        pod/kps-grafana-7656fc985c-9nnh2                                 Created container: grafana-sc-datasources
+monitoring             101s        Normal    Started                        pod/kps-grafana-7656fc985c-9nnh2                                 Started container grafana-sc-datasources
+default                101s        Normal    RegisteredNode                 node/zdp-local-worker3                                           Node zdp-local-worker3 event: Registered Node zdp-local-worker3 in Controller
+default                101s        Normal    RegisteredNode                 node/zdp-local-worker                                            Node zdp-local-worker event: Registered Node zdp-local-worker in Controller
+kube-system            98s         Warning   Unhealthy                      pod/metrics-server-7f6b8b4497-jll4r                              Readiness probe failed: HTTP probe failed with statuscode: 500
+kyverno                89s         Warning   BackOff                        pod/kyverno-background-controller-5b98ff55c4-8qnpv               Back-off restarting failed container controller in pod kyverno-background-controller-5b98ff55c4-8qnpv_kyverno(196d4754-8635-446e-bcf9-b56ce0859235)
+cnpg-system            84s         Normal    LeaderElection                 lease/db9c8771.cnpg.io                                           cnpg-cloudnative-pg-567d8959fb-27swk_e68665e8-5779-45b3-a82f-0ce892cf3345 became leader
+argo-rollouts          75s         Normal    Pulled                         pod/argo-rollouts-5cddcc966c-2skmh                               Container image "quay.io/argoproj/argo-rollouts:v1.10.2" already present on machine
+argo-rollouts          75s         Normal    Created                        pod/argo-rollouts-5cddcc966c-2skmh                               Created container: argo-rollouts
+kyverno                74s         Normal    Pulled                         pod/kyverno-background-controller-5b98ff55c4-8qnpv               Container image "reg.kyverno.io/kyverno/background-controller:v1.19.2" already present on machine
+kyverno                74s         Normal    Created                        pod/kyverno-background-controller-5b98ff55c4-8qnpv               Created container: controller
+argo-rollouts          74s         Normal    Started                        pod/argo-rollouts-5cddcc966c-2skmh                               Started container argo-rollouts
+monitoring             73s         Warning   BackOff                        pod/kps-grafana-7656fc985c-9nnh2                                 Back-off restarting failed container grafana-sc-dashboard in pod kps-grafana-7656fc985c-9nnh2_monitoring(d75a2d41-29c3-4b03-b1d6-87a62d0e9785)
+kyverno                72s         Normal    Started                        pod/kyverno-background-controller-5b98ff55c4-8qnpv               Started container controller
+monitoring             59s         Normal    Pulled                         pod/kps-grafana-7656fc985c-9nnh2                                 Container image "quay.io/kiwigrid/k8s-sidecar:2.14.3" already present on machine
+monitoring             59s         Normal    Created                        pod/kps-grafana-7656fc985c-9nnh2                                 Created container: grafana-sc-dashboard
+monitoring             58s         Normal    Started                        pod/kps-grafana-7656fc985c-9nnh2                                 Started container grafana-sc-dashboard
+kyverno                34s         Warning   FailedCreate                   job/kyverno-migrate-resources                                    Error creating: pods "kyverno-migrate-resources-" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount "kyverno-migrate-resources" not found
+zdp-staging            23s         Normal    WaitForFirstConsumer           persistentvolumeclaim/zdp-backups                                waiting for first consumer to be created before binding
+zdp-tenant-globex      23s         Normal    WaitForFirstConsumer           persistentvolumeclaim/zdp-backups                                waiting for first consumer to be created before binding
+zdp-dev                23s         Normal    WaitForFirstConsumer           persistentvolumeclaim/zdp-backups                                waiting for first consumer to be created before binding
+zdp-tenant-acme        23s         Normal    WaitForFirstConsumer           persistentvolumeclaim/zdp-backups                                waiting for first consumer to be created before binding
+zdp-prod-shared        23s         Normal    WaitForFirstConsumer           persistentvolumeclaim/zdp-backups                                waiting for first consumer to be created before binding
+zdp-tenant-initech     23s         Normal    WaitForFirstConsumer           persistentvolumeclaim/zdp-backups                                waiting for first consumer to be created before binding
+keda                   15s         Normal    Pulling                        pod/keda-operator-fb8c76dbd-2m62s                                Pulling image "ghcr.io/kedacore/keda:2.21.1"
+asus@LAPTOP-7V00CDFE:~/zdp-platform$
