@@ -8,11 +8,11 @@ secretStore:
   namespace: zdp-secrets
   service_account: eso-reader
 gitops:
-  repoURL: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__.git
+  repoURL: https://github.com/gpgitrepo9868/zdp-platform.git
   revision: main
 imagePolicy:
   enabled: true
   enforce: true
-  image: ghcr.io/__github_owner__/zdp-app*
+  image: ghcr.io/gpgitrepo9868/zdp-app*
   subject: ""
   issuer: https://token.actions.githubusercontent.com

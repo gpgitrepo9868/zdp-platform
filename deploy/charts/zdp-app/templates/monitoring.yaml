@@ -55,7 +55,7 @@ spec:
           labels: { severity: {{ ternary "page" "ticket" .Values.slo.paging }}, stack: {{ $s }} }
           annotations:
             summary: "{{ $s }}: burning error budget >14x (SLO {{ .Values.slo.availability }})"
-            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdperrorbudgetfastburn
+            runbook_url: https://github.com/gpgitrepo9868/zdp-platform/blob/main/docs/RUNBOOKS.md#zdperrorbudgetfastburn
         - alert: ZdpErrorBudgetSlowBurn
           expr: |
             zdp:slo_error_ratio:rate6h{stack="{{ $s }}"} > (6 * {{ $budget }})
@@ -64,28 +64,28 @@ spec:
           labels: { severity: ticket, stack: {{ $s }} }
           annotations:
             summary: "{{ $s }}: sustained error-budget burn"
-            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdperrorbudgetslowburn
+            runbook_url: https://github.com/gpgitrepo9868/zdp-platform/blob/main/docs/RUNBOOKS.md#zdperrorbudgetslowburn
         - alert: ZdpLatencyP95High
           expr: zdp:latency_p95:5m{stack="{{ $s }}"} > {{ .Values.slo.latencyP95Seconds }}
           for: 10m
           labels: { severity: {{ ternary "page" "ticket" .Values.slo.paging }}, stack: {{ $s }} }
           annotations:
             summary: "{{ $s }}: p95 latency above {{ .Values.slo.latencyP95Seconds }}s"
-            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdplatencyp95high
+            runbook_url: https://github.com/gpgitrepo9868/zdp-platform/blob/main/docs/RUNBOOKS.md#zdplatencyp95high
         - alert: ZdpQueueBacklog
           expr: max(worker_queue_depth{namespace="{{ $ns }}"}) > {{ mul .Values.worker.maxReplicas .Values.worker.queueLengthPerPod }}
           for: 10m
           labels: { severity: ticket, stack: {{ $s }} }
           annotations:
             summary: "{{ $s }}: queue backlog beyond what max workers can absorb"
-            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdpqueuebacklog
+            runbook_url: https://github.com/gpgitrepo9868/zdp-platform/blob/main/docs/RUNBOOKS.md#zdpqueuebacklog
         - alert: ZdpApiNoReadyPods
           expr: sum(up{namespace="{{ $ns }}",component="api"}) < 1 or absent(up{namespace="{{ $ns }}",component="api"})
           for: 3m
           labels: { severity: {{ ternary "page" "ticket" .Values.slo.paging }}, stack: {{ $s }} }
           annotations:
             summary: "{{ $s }}: no API pod is being scraped"
-            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdpapinoreadypods
+            runbook_url: https://github.com/gpgitrepo9868/zdp-platform/blob/main/docs/RUNBOOKS.md#zdpapinoreadypods
         - alert: ZdpRolloutAborted
           # rollout_info's own "namespace" label becomes exported_namespace unless honorLabels is set
           expr: max by (name) (rollout_info{exported_namespace="{{ $ns }}",phase="Degraded"} or rollout_info{namespace="{{ $ns }}",phase="Degraded"}) == 1
@@ -93,4 +93,4 @@ spec:
           labels: { severity: ticket, stack: {{ $s }} }
           annotations:
             summary: "{{ $s }}: rollout {{`{{ $labels.name }}`}} aborted and rolled back"
-            runbook_url: https://github.com/__GITHUB_OWNER__/__GITHUB_REPO__/blob/main/docs/RUNBOOKS.md#zdprolloutaborted
+            runbook_url: https://github.com/gpgitrepo9868/zdp-platform/blob/main/docs/RUNBOOKS.md#zdprolloutaborted

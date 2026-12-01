@@ -7,7 +7,7 @@ stack:
   residency: any
 
 image:
-  repository: ghcr.io/__github_owner__/zdp-app
+  repository: ghcr.io/gpgitrepo9868/zdp-app
   digest: ""            # sha256:... (promotion only ever changes this)
   tag: ""               # fallback for first local bring-up (make local-image)
   pullPolicy: IfNotPresent
