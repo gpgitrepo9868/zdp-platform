@@ -13,7 +13,7 @@ This guide takes you from a fresh Ubuntu machine to a running platform on two ta
 | 6 | Docs, submission, change request addendum | 1 h |
 | 7 | Review preparation | 1 h |
 
-**Machine**: Ubuntu 22.04 or 24.04, **16 GB RAM recommended** (8 GB works if you delete `tenant-initech` and `staging` stack folders), 4+ CPU cores, 40 GB free disk.
+**Machine**: Ubuntu 22.04 or 24.04, **16 GB RAM recommended** - on WSL2 the VM only gets 50% of Windows RAM by default: set `memory=` in `%UserProfile%\.wslconfig` (11GB on a 16 GB laptop) or the API server will time out under the platform's load (see `evidence/2026-12-01-platform-incident.md`) (8 GB works if you delete `tenant-initech` and `staging` stack folders), 4+ CPU cores, 40 GB free disk.
 
 ---
 
@@ -394,6 +394,7 @@ For every file, be able to say: what it does, why it exists, what breaks without
 | KEDA ScaledObject not Ready | Prometheus not reachable or query empty before first traffic - `kubectl -n zdp-<s> describe scaledobject zdp-api`. |
 | Argo Rollouts canary never shifts traffic | Plugin download failed (needs internet at controller start): `kubectl -n argo-rollouts logs deploy/argo-rollouts | grep -i plugin`. |
 | kind: `too many open files` | Step 0.13 (inotify limits). |
+| Low disk space | kind's local-path volumes don't reserve their requested size (only used bytes count). Biggest consumers: container images (`docker system df`) and Prometheus data (`prometheus_retention`, default 3d). Don't run `docker system prune` while the cluster is stopped - it can remove the kind node images. |
 | Laptop out of memory | Delete `deploy/stacks/tenant-initech` and `staging` folders, `make local-stacks`, push. |
 | EKS nodes never join / instance launch fails | Free plan only allows free-tier-eligible types - keep `m7i-flex.large` (or `c7i-flex.large`). |
 | RDS: backup retention / Free-tier error | Keep `backup_retention_days = 1` on the free plan. |

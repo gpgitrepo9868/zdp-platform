@@ -19,7 +19,32 @@ laptop, WSL2 kernel 6.18, kind cluster `zdp-local`, Kubernetes v1.34.0).
 | Grafana | kubelet `failed to sync secret cache: timed out waiting for the condition` |
 | `zdp-backups` PVCs | WaitForFirstConsumer - expected, not an error |
 
-## Analysis
+## Root cause (confirmed by `platform-status-20261201T153216Z.log`)
+
+**The WSL2 VM ran out of memory.** VM total 7.5 GiB (Windows default: 50% of 15.4 GB),
+82 MiB free, swap in use; memory pressure `some avg10=73 / full=21`, IO pressure
+`some=79 / full=11`. CPU was not the limit (16 cores, nodes at 2-14%). Chain observed in
+the logs:
+
+1. memory pressure -> swap/page-cache thrashing -> slow disk -> etcd requests time out
+   (58 slow-request lines, etcd liveness/readiness failures, `etcdserver: request timed out`);
+2. kube-apiserver `Handler timeout` / `context deadline exceeded`, then killed by the
+   kubelet after failed liveness probes (`Error exit=137`, not OOMKilled);
+3. every leader-elected controller exits: `leader election lost` (KEDA, CNPG, Envoy
+   Gateway, kube-controller-manager, kube-scheduler), `failed to renew lease`
+   (Argo Rollouts); Grafana/kube-state-metrics/metrics-server failures are the same
+   API-server unavailability;
+4. Helm installs time out during the instability: `argocd`, `argo-rollouts`, `keda`
+   are `failed` in Helm and absent from Terraform state (orphans: the next apply needs
+   `terraform import`, not a delete); `kyverno` revision 2 failed on the migration hook.
+
+The Kyverno reports controller (1.8-3.9 cores with zero policies and zero reports) is a
+contributing load on the API server, not the root cause.
+
+**Fix (in progress):** `%UserProfile%\.wslconfig` -> `memory=11GB` (file written and
+verified 2026-12-01; WSL restart done; resulting memory/stability **not yet recorded**).
+
+## Initial analysis (before the status report)
 
 1. **Leader-elected controllers crash together when kube-apiserver restarts.** Lease
    renewal fails, the process exits; this explains the restart counts of
@@ -54,7 +79,9 @@ laptop, WSL2 kernel 6.18, kind cluster `zdp-local`, Kubernetes v1.34.0).
 
 ## Verification still required
 
-- [ ] `make platform-status` (before the fix) - apiserver termination reason recorded
+- [x] `make platform-status` (before the fix) - apiserver termination reason recorded (exit 137, liveness kill)
+- [ ] WSL VM shows ~10 GiB after restart; memory pressure < 10; control-plane restart counts flat for 10 min
+- [ ] `terraform import` of the orphaned `argocd`, `argo-rollouts`, `keda` releases
 - [ ] `make local-platform` succeeds; `helm list -A` all `deployed`
 - [ ] 30 min with zero new restarts of kube-apiserver / controller-manager
 - [ ] `argocd` namespace, Gateway `PROGRAMMED=True`, ClusterSecretStore `Ready`

@@ -10,14 +10,19 @@ Senior DevOps assignment. One platform that provisions infrastructure on **two t
 
 ## Built vs described
 
-**Current state (2026-12-01):** kind cluster and per-stack Postgres/Redis are running; the platform layer did not finish (Argo CD and platform-config missing), so no application stack is deployed yet and no evidence item has been produced. Fixes are committed but not yet verified - see the incident note.
+**Submission status (2026-12-01) - read this first.**
+- **Built and statically validated:** everything in the table below (Terraform validate of all 7 roots, chart rendered + schema-validated for every stack, PromQL via promtool, shellcheck, actionlint, Go unit tests, CI build/scan/sign workflow).
+- **Running locally (kind on WSL2):** cluster (layer 1) and per-stack Postgres + Redis for all 6 stacks (layer 3).
+- **Not finished locally:** the platform layer (layer 2). Root cause found and documented with logs: the WSL2 VM had 7.5 GiB, memory/IO pressure made etcd and the API server time out, Helm installs failed. Fix applied (WSL memory raised), not yet verified - see `evidence/2026-12-01-platform-incident.md`.
+- **Consequence:** no application stack is deployed yet, so the runtime evidence (deploy under load, auto-rollback, 15x load test, restore drill, tenant onboarding) has **not been produced**. Each item has a one-command, reproducible procedure (`evidence/README.md`); none of it is claimed as done.
+- **AWS target: code complete and validated, deliberately not deployed** (personal account, cost). Procedure and expected cost are in `docs/GUIDE.md` Phase 5.
 
 Legend: **Built** = code in this repo. **Run** = executed with evidence in `evidence/` (fill in the date/target as you run each item). **Described** = design only, not built.
 
 | Requirement | Status | Where |
 |---|---|---|
 | Provider / platform / app layers, provider contract | Built | `infra/modules/{provider-kind,provider-aws,platform,stack-data-*}` |
-| Two targets: kind + AWS EKS | Built. kind: layers 1 + 3 running, layer 2 incomplete (2026-12-01, see `evidence/2026-12-01-platform-incident.md`). AWS: not run | `infra/live/{local,aws}` |
+| Two targets: kind + AWS EKS | Built. kind: layers 1 + 3 running, layer 2 incomplete (root cause + fix in `evidence/2026-12-01-platform-incident.md`). AWS: validated, not deployed (cost) | `infra/live/{local,aws}` |
 | Empty account -> platform, no console steps | Built | `scripts/aws-bootstrap.sh`, `make aws-up` (only `aws configure` is manual) |
 | Remote state + locking | Built | S3 backend with `use_lockfile` (no DynamoDB) |
 | Drift detection | Built | `.github/workflows/drift.yml` (Terraform) + Argo CD selfHeal (cluster) |
