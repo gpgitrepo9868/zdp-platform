@@ -1,0 +1,301 @@
+
+===== host =====
+Tue Dec  1 15:32:16 UTC 2026
+6.18.33.1-microsoft-standard-WSL2
+16
+               total        used        free      shared  buff/cache   available
+Mem:           7.5Gi       4.9Gi        82Mi       179Mi       2.9Gi       2.6Gi
+Swap:          2.0Gi       475Mi       1.5Gi
+fs.inotify.max_user_watches = 1048576
+fs.inotify.max_user_instances = 8192
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdf       1007G  5.4G  951G   1% /
+some avg10=73.18 avg60=64.12 avg300=61.64 total=1857388537
+full avg10=21.63 avg60=20.43 avg300=20.51 total=580680398
+some avg10=79.52 avg60=67.19 avg300=65.43 total=2058692699
+full avg10=11.28 avg60=9.18 avg300=9.19 total=300350398
+NAME                      CPU %     MEM USAGE / LIMIT
+zdp-local-worker2         81.19%    1.425GiB / 7.466GiB
+zdp-local-control-plane   115.51%   1.61GiB / 7.466GiB
+zdp-local-worker3         38.93%    1.447GiB / 7.466GiB
+zdp-local-worker          163.82%   1.114GiB / 7.466GiB
+
+===== terraform state: platform layer (which Helm releases Terraform created) =====
+data.terraform_remote_state.cluster
+module.platform.helm_release.envoy_gateway
+module.platform.helm_release.external_secrets
+module.platform.helm_release.kube_prometheus
+module.platform.helm_release.kyverno[0]
+module.platform.helm_release.metrics_server
+module.platform.random_password.grafana
+
+===== helm releases (STATUS must be 'deployed') =====
+NAME            	NAMESPACE           	REVISION	UPDATED                                	STATUS  	CHART                       	APP VERSION
+argo-rollouts   	argo-rollouts       	1       	2026-11-30 18:00:31.444062088 +0000 UTC	failed  	argo-rollouts-2.43.12       	v1.10.2    
+argocd          	argocd              	1       	2026-11-30 18:00:16.695712218 +0000 UTC	failed  	argo-cd-10.20.0             	v3.6.3     
+cnpg            	cnpg-system         	1       	2026-11-30 15:27:20.829789929 +0000 UTC	deployed	cloudnative-pg-0.29.2       	1.30.2     
+data            	zdp-staging         	1       	2026-11-30 17:26:51.06784068 +0000 UTC 	deployed	stack-data-0.1.0            	           
+data            	zdp-tenant-globex   	1       	2026-11-30 17:26:51.071289808 +0000 UTC	deployed	stack-data-0.1.0            	           
+data            	zdp-tenant-initech  	1       	2026-11-30 17:26:51.067840661 +0000 UTC	deployed	stack-data-0.1.0            	           
+data            	zdp-dev             	1       	2026-11-30 17:26:51.067830089 +0000 UTC	deployed	stack-data-0.1.0            	           
+data            	zdp-tenant-acme     	1       	2026-11-30 17:26:51.067864085 +0000 UTC	deployed	stack-data-0.1.0            	           
+data            	zdp-prod-shared     	1       	2026-11-30 17:26:51.06783007 +0000 UTC 	deployed	stack-data-0.1.0            	           
+eg              	envoy-gateway-system	1       	2026-11-30 15:38:11.010705334 +0000 UTC	deployed	gateway-helm-v1.10.0        	v1.10.0    
+external-secrets	external-secrets    	2       	2026-11-30 17:45:50.913158243 +0000 UTC	deployed	external-secrets-2.15.0     	v2.15.0    
+keda            	keda                	1       	2026-11-30 17:59:58.62031028 +0000 UTC 	failed  	keda-2.21.1                 	2.21.1     
+kps             	monitoring          	2       	2026-11-30 17:47:56.884913277 +0000 UTC	deployed	kube-prometheus-stack-94.2.2	v0.95.2    
+kyverno         	kyverno             	2       	2026-11-30 17:45:49.383856743 +0000 UTC	failed  	kyverno-3.9.2               	v1.19.2    
+metrics-server  	kube-system         	2       	2026-11-30 17:45:43.110054473 +0000 UTC	deployed	metrics-server-3.14.0       	0.9.0      
+
+===== pods that are not Running/Completed and fully ready =====
+cnpg-system            cnpg-cloudnative-pg-567d8959fb-27swk                0/1   CrashLoopBackOff   25 (4m24s ago)   24h
+envoy-gateway-system   envoy-gateway-5d459cf46-2bznf                       0/1   Running            24 (4m33s ago)   23h
+keda                   keda-operator-fb8c76dbd-2m62s                       0/1   CrashLoopBackOff   19 (4m28s ago)   21h
+kube-system            kube-apiserver-zdp-local-control-plane              0/1   Running            3 (7m49s ago)    60m
+kube-system            kube-controller-manager-zdp-local-control-plane     0/1   CrashLoopBackOff   23 (61s ago)     24h
+kube-system            kube-scheduler-zdp-local-control-plane              0/1   CrashLoopBackOff   20 (60s ago)     24h
+kyverno                kyverno-admission-controller-58c4b55b6d-9tm46       0/1   CrashLoopBackOff   19 (5m24s ago)   23h
+kyverno                kyverno-cleanup-controller-7cd4479b7c-dgn9d         0/1   Running            20 (5m24s ago)   23h
+kyverno                kyverno-migrate-resources-5x2tb                     0/1   Error              0                21h
+
+===== argocd / platform-config objects (expected after a complete platform apply) =====
+argocd   Active   21h
+No resources found
+No resources found
+error: the server doesn't have a resource type "applicationset"
+
+===== kube-apiserver: restarts, last termination reason, previous log =====
+restarts=3 last=Error exit=137 finished=2026-12-01T15:25:48Z
+CONTAINER           IMAGE               CREATED             STATE               NAME                ATTEMPT             POD ID              POD                                      NAMESPACE
+d07946387c47e       90550c43ad2bc       8 minutes ago       Running             kube-apiserver      3                   6aaaec5be1a54       kube-apiserver-zdp-local-control-plane   kube-system
+7e3b5408231db       90550c43ad2bc       42 minutes ago      Exited              kube-apiserver      2                   6aaaec5be1a54       kube-apiserver-zdp-local-control-plane   kube-system
+9580f4b322bb6       5f1f5298c888d       About an hour ago   Running             etcd                0                   146cbcdf24712       etcd-zdp-local-control-plane             kube-system
+E1201 15:25:45.701508       1 timeout.go:140] "Post-timeout activity" logger="UnhandledError" timeElapsed="2.940692ms" method="GET" path="/apis/coordination.k8s.io/v1/namespaces/zdp-dev/leases/pg" result=null
+{"level":"warn","ts":"2026-12-01T15:25:45.703085Z","logger":"etcd-client","caller":"v3@v3.6.4/retry_interceptor.go:65","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0xc00070dc20/127.0.0.1:2379","method":"/etcdserverpb.KV/Range","attempt":0,"error":"rpc error: code = Canceled de
+E1201 15:25:45.703365       1 status.go:71] "Unhandled Error" err="apiserver received an error that is not an metav1.Status: &errors.errorString{s:\"context canceled\"}: context canceled" logger="UnhandledError"
+E1201 15:25:45.703508       1 writers.go:123] "Unhandled Error" err="apiserver was unable to write a JSON response: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:45.704772       1 status.go:71] "Unhandled Error" err="apiserver received an error that is not an metav1.Status: &errors.errorString{s:\"http: Handler timeout\"}: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:45.704851       1 writers.go:136] "Unhandled Error" err="apiserver was unable to write a fallback JSON response: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:45.706213       1 timeout.go:140] "Post-timeout activity" logger="UnhandledError" timeElapsed="3.066088ms" method="GET" path="/apis/coordination.k8s.io/v1/namespaces/zdp-tenant-globex/leases/pg" result=null
+{"level":"warn","ts":"2026-12-01T15:25:45.797148Z","logger":"etcd-client","caller":"v3@v3.6.4/retry_interceptor.go:65","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0xc00070dc20/127.0.0.1:2379","method":"/etcdserverpb.KV/Range","attempt":0,"error":"rpc error: code = Canceled de
+E1201 15:25:45.797521       1 status.go:71] "Unhandled Error" err="apiserver received an error that is not an metav1.Status: &errors.errorString{s:\"context canceled\"}: context canceled" logger="UnhandledError"
+E1201 15:25:45.797692       1 writers.go:123] "Unhandled Error" err="apiserver was unable to write a JSON response: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:45.799158       1 status.go:71] "Unhandled Error" err="apiserver received an error that is not an metav1.Status: &errors.errorString{s:\"http: Handler timeout\"}: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:45.799233       1 writers.go:136] "Unhandled Error" err="apiserver was unable to write a fallback JSON response: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:45.800612       1 timeout.go:140] "Post-timeout activity" logger="UnhandledError" timeElapsed="3.425512ms" method="GET" path="/apis/coordination.k8s.io/v1/namespaces/zdp-tenant-initech/leases/pg" result=null
+I1201 15:25:46.107324       1 stats.go:136] "Error getting keys" err="empty key: \"\""
+{"level":"warn","ts":"2026-12-01T15:25:46.261374Z","logger":"etcd-client","caller":"v3@v3.6.4/retry_interceptor.go:65","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0xc001214f00/127.0.0.1:2379","method":"/etcdserverpb.KV/Range","attempt":0,"error":"rpc error: code = DeadlineExc
+E1201 15:25:46.261529       1 finisher.go:175] "Unhandled Error" err="FinishRequest: post-timeout activity - time-elapsed: 10.447µs, panicked: false, err: context deadline exceeded, panic-reason: <nil>" logger="UnhandledError"
+{"level":"warn","ts":"2026-12-01T15:25:46.417527Z","logger":"etcd-client","caller":"v3@v3.6.4/retry_interceptor.go:65","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0xc001214f00/127.0.0.1:2379","method":"/etcdserverpb.KV/Range","attempt":0,"error":"rpc error: code = DeadlineExc
+E1201 15:25:46.417698       1 finisher.go:175] "Unhandled Error" err="FinishRequest: post-timeout activity - time-elapsed: 17.784µs, panicked: false, err: context deadline exceeded, panic-reason: <nil>" logger="UnhandledError"
+{"level":"warn","ts":"2026-12-01T15:25:46.592885Z","logger":"etcd-client","caller":"v3@v3.6.4/retry_interceptor.go:65","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0xc0017f50e0/127.0.0.1:2379","method":"/etcdserverpb.KV/Range","attempt":0,"error":"rpc error: code = Canceled de
+E1201 15:25:46.593059       1 status.go:71] "Unhandled Error" err="apiserver received an error that is not an metav1.Status: &errors.errorString{s:\"context canceled\"}: context canceled" logger="UnhandledError"
+E1201 15:25:46.593192       1 writers.go:123] "Unhandled Error" err="apiserver was unable to write a JSON response: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:46.594611       1 status.go:71] "Unhandled Error" err="apiserver received an error that is not an metav1.Status: &errors.errorString{s:\"http: Handler timeout\"}: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:46.594677       1 writers.go:136] "Unhandled Error" err="apiserver was unable to write a fallback JSON response: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:46.595960       1 timeout.go:140] "Post-timeout activity" logger="UnhandledError" timeElapsed="3.083127ms" method="GET" path="/api/v1/nodes/zdp-local-worker3" result=null
+{"level":"warn","ts":"2026-12-01T15:25:47.195535Z","logger":"etcd-client","caller":"v3@v3.6.4/retry_interceptor.go:65","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0xc0019521e0/127.0.0.1:2379","method":"/etcdserverpb.KV/Range","attempt":0,"error":"rpc error: code = DeadlineExc
+E1201 15:25:47.195738       1 status.go:71] "Unhandled Error" err="apiserver received an error that is not an metav1.Status: context.deadlineExceededError{}: context deadline exceeded" logger="UnhandledError"
+E1201 15:25:47.195836       1 writers.go:123] "Unhandled Error" err="apiserver was unable to write a JSON response: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:47.197357       1 status.go:71] "Unhandled Error" err="apiserver received an error that is not an metav1.Status: &errors.errorString{s:\"http: Handler timeout\"}: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:47.197474       1 writers.go:136] "Unhandled Error" err="apiserver was unable to write a fallback JSON response: http: Handler timeout" logger="UnhandledError"
+E1201 15:25:47.198915       1 timeout.go:140] "Post-timeout activity" logger="UnhandledError" timeElapsed="3.272602ms" method="GET" path="/api/v1/secrets" result=null
+-- etcd slow requests (last 200 lines)
+slow-request lines: 58
+
+===== previous logs of crash-looping containers =====
+--- argo-rollouts/argo-rollouts-5cddcc966c-2skmh [argo-rollouts] last state:
+Completed exit=0
+time="2026-12-01T15:33:52Z" level=info msg="Started 30 analysis workers"
+time="2026-12-01T15:34:01Z" level=error msg="Failed to update lock optimistically: etcdserver: request timed out, falling back to slow path" error="<nil>"
+time="2026-12-01T15:34:04Z" level=error msg="Failed to update lock: Put \"https://10.96.0.1:443/apis/coordination.k8s.io/v1/namespaces/argo-rollouts/leases/argo-rollouts-controller-lock\": context deadline exceeded" error="<nil>"
+time="2026-12-01T15:34:04Z" level=info msg="failed to renew lease argo-rollouts/argo-rollouts-controller-lock: context deadline exceeded"
+time="2026-12-01T15:34:04Z" level=warning msg="Controller has stopped."
+time="2026-12-01T15:34:04Z" level=info msg="OnStoppedLeading called, shutting down: argo-rollouts-5cddcc966c-2skmh_263dac38-5b7c-44fa-ac7a-099416e4bd43, context err: %!s(<nil>)"
+time="2026-12-01T15:34:04Z" level=info msg="Shutting down workers"
+time="2026-12-01T15:34:04Z" level=info msg="All ingress workers have stopped"
+time="2026-12-01T15:34:04Z" level=error msg="Healthz Server Error: http: Server closed"
+time="2026-12-01T15:34:04Z" level=info msg="All rollout workers have stopped"
+time="2026-12-01T15:34:04Z" level=info msg="All service workers have stopped"
+time="2026-12-01T15:34:04Z" level=error msg="Metric Server Error: http: Server closed"
+time="2026-12-01T15:34:04Z" level=info msg="All experiment workers have stopped"
+time="2026-12-01T15:34:04Z" level=info msg="All analysis workers have stopped"
+time="2026-12-01T15:34:04Z" level=info msg="Exiting Main Run function"
+--- argo-rollouts/argo-rollouts-5cddcc966c-qz8xq [argo-rollouts] last state:
+Completed exit=0
+time="2026-12-01T15:32:35Z" level=error msg="Failed to update lock optimistically: etcdserver: request timed out, falling back to slow path" error="<nil>"
+time="2026-12-01T15:33:15Z" level=error msg="Failed to update lock optimistically: Put \"https://10.96.0.1:443/apis/coordination.k8s.io/v1/namespaces/argo-rollouts/leases/argo-rollouts-controller-lock\": context deadline exceeded, falling back to slow path" error="<nil>"
+time="2026-12-01T15:33:15Z" level=error msg="error retrieving resource lock argo-rollouts/argo-rollouts-controller-lock: client rate limiter Wait returned an error: context deadline exceeded" error="<nil>"
+time="2026-12-01T15:33:15Z" level=info msg="failed to renew lease argo-rollouts/argo-rollouts-controller-lock: context deadline exceeded"
+time="2026-12-01T15:33:15Z" level=info msg="OnStoppedLeading called, shutting down: argo-rollouts-5cddcc966c-qz8xq_907e996b-387d-4bb6-bf8b-1a040d13624b, context err: %!s(<nil>)"
+time="2026-12-01T15:33:15Z" level=info msg="Shutting down workers"
+time="2026-12-01T15:33:15Z" level=warning msg="Controller has stopped."
+time="2026-12-01T15:33:15Z" level=error msg="Healthz Server Error: http: Server closed"
+time="2026-12-01T15:33:15Z" level=error msg="Metric Server Error: http: Server closed"
+time="2026-12-01T15:33:15Z" level=info msg="All service workers have stopped"
+time="2026-12-01T15:33:15Z" level=info msg="All ingress workers have stopped"
+time="2026-12-01T15:33:15Z" level=info msg="All rollout workers have stopped"
+time="2026-12-01T15:33:15Z" level=info msg="All analysis workers have stopped"
+time="2026-12-01T15:33:15Z" level=info msg="All experiment workers have stopped"
+time="2026-12-01T15:33:15Z" level=info msg="Exiting Main Run function"
+--- cnpg-system/cnpg-cloudnative-pg-567d8959fb-27swk [manager] last state:
+Error exit=1
+{"level":"info","ts":"2026-12-01T15:28:15.938822093Z","msg":"Starting Controller","controller":"backup","controllerGroup":"postgresql.cnpg.io","controllerKind":"Backup"}
+{"level":"info","ts":"2026-12-01T15:28:15.938906688Z","msg":"Starting workers","controller":"backup","controllerGroup":"postgresql.cnpg.io","controllerKind":"Backup","worker count":1}
+{"level":"info","ts":"2026-12-01T15:28:15.939280123Z","msg":"Starting Controller","controller":"database-role","controllerGroup":"postgresql.cnpg.io","controllerKind":"DatabaseRole"}
+{"level":"info","ts":"2026-12-01T15:28:15.939336334Z","msg":"Starting workers","controller":"database-role","controllerGroup":"postgresql.cnpg.io","controllerKind":"DatabaseRole","worker count":10}
+{"level":"info","ts":"2026-12-01T15:28:16.037818916Z","msg":"Starting Controller","controller":"plugin","controllerGroup":"","controllerKind":"Service"}
+{"level":"info","ts":"2026-12-01T15:28:16.037922564Z","msg":"Starting workers","controller":"plugin","controllerGroup":"","controllerKind":"Service","worker count":10}
+{"level":"info","ts":"2026-12-01T15:28:16.045319729Z","msg":"Starting Controller","controller":"scheduled-backup","controllerGroup":"postgresql.cnpg.io","controllerKind":"ScheduledBackup"}
+{"level":"info","ts":"2026-12-01T15:28:16.045391142Z","msg":"Starting workers","controller":"scheduled-backup","controllerGroup":"postgresql.cnpg.io","controllerKind":"ScheduledBackup","worker count":10}
+{"level":"info","ts":"2026-12-01T15:28:16.045380219Z","msg":"Starting Controller","controller":"pooler","controllerGroup":"postgresql.cnpg.io","controllerKind":"Pooler"}
+{"level":"info","ts":"2026-12-01T15:28:16.045423423Z","msg":"Starting workers","controller":"pooler","controllerGroup":"postgresql.cnpg.io","controllerKind":"Pooler","worker count":10}
+{"level":"info","ts":"2026-12-01T15:28:16.045418648Z","msg":"Starting Controller","controller":"cluster","controllerGroup":"postgresql.cnpg.io","controllerKind":"Cluster"}
+{"level":"info","ts":"2026-12-01T15:28:16.045429459Z","msg":"Starting workers","controller":"cluster","controllerGroup":"postgresql.cnpg.io","controllerKind":"Cluster","worker count":10}
+{"level":"error","ts":"2026-12-01T15:29:11.029350294Z","logger":"leaderelection","msg":"Error retrieving lease lock","lock":"cnpg-system/db9c8771.cnpg.io","error":"Get \"https://10.96.0.1:443/apis/coordination.k8s.io/v1/namespaces/cnpg-system/leases/db9c8771.cnpg.io?timeout=5s\": context deadline ex
+{"level":"info","ts":"2026-12-01T15:29:11.029562462Z","logger":"leaderelection","msg":"Failed to renew lease","lock":"cnpg-system/db9c8771.cnpg.io","err":"context deadline exceeded"}
+{"level":"error","ts":"2026-12-01T15:29:13.117211789Z","logger":"setup","msg":"problem running manager","error":"leader election lost","stacktrace":"github.com/cloudnative-pg/machinery/pkg/log.(*logger).Error\n\tpkg/mod/github.com/cloudnative-pg/machinery@v0.6.1/pkg/log/log.go:128\ngithub.com/cloudn
+--- envoy-gateway-system/envoy-gateway-5d459cf46-2bznf [envoy-gateway] last state:
+Completed exit=0
+2026-12-01T15:32:36.409Z	info	provider	kubernetes/status.go:497	securityPolicy status subscriber shutting down	{"runner": "provider"}
+2026-12-01T15:32:36.409Z	info	provider	kubernetes/status.go:459	backendTrafficPolicy status subscriber shutting down	{"runner": "provider"}
+2026-12-01T15:32:36.409Z	info	provider	kubernetes/status.go:614	backend status subscriber shutting down	{"runner": "provider"}
+2026-12-01T15:32:36.409Z	info	provider	manager/server.go:68	shutting down server	{"runner": "provider", "name": "health probe", "addr": "[::]:8081"}
+2026-12-01T15:32:36.409Z	info	provider.controller-runtime.webhook	webhook/server.go:266	Shutting down webhook server with timeout of 1 minute	{"runner": "provider"}
+2026-12-01T15:32:36.409Z	info	provider.controller-runtime.metrics	server/server.go:256	Shutting down metrics server with timeout of 1 minute	{"runner": "provider"}
+2026-12-01T15:32:36.457Z	error	provider	runner/runner.go:77	unable to start provider	{"runner": "provider", "error": "leader election lost"}
+2026-12-01T15:32:36.408Z	info	provider	kubernetes/status.go:538	backendTlsPolicy status subscriber shutting down	{"runner": "provider"}
+2026-12-01T15:32:36.408Z	info	provider	kubernetes/status.go:383	envoyPatchPolicy status subscriber shutting down	{"runner": "provider"}
+2026-12-01T15:33:18.271Z	info	cmd/server.go:117	shutting down
+2026-12-01T15:33:18.271Z	info	cmd/server.go:312	runners are shutting down
+2026-12-01T15:33:18.340Z	info	xds	runner/runner.go:270	grpc server shutting down	{"runner": "xds"}
+2026-12-01T15:33:18.271Z	info	infrastructure	runner/runner.go:87	shutting down	{"runner": "infrastructure"}
+2026-12-01T15:33:18.396Z	info	xds	runner/runner.go:436	subscriber shutting down	{"runner": "xds"}
+2026-12-01T15:33:18.396Z	info	gateway-api	runner/runner.go:692	shutting down	{"runner": "gateway-api"}
+--- keda/keda-operator-fb8c76dbd-2m62s [keda-operator] last state:
+Error exit=1
+2026-12-01T15:29:09Z	INFO	cert-rotation	stopping cert rotator controller
+2026-12-01T15:29:09Z	INFO	Shutdown signal received, waiting for all workers to finish	{"controller": "triggerauthentication", "controllerGroup": "keda.sh", "controllerKind": "TriggerAuthentication"}
+2026-12-01T15:29:09Z	INFO	controller-runtime.metrics	Shutting down metrics server with timeout of 1 minute
+2026-12-01T15:29:09Z	INFO	shutting down server	{"name": "health probe", "addr": "[::]:8081"}
+2026-12-01T15:29:09Z	INFO	All workers finished	{"controller": "clustercloudeventsource", "controllerGroup": "eventing.keda.sh", "controllerKind": "ClusterCloudEventSource"}
+2026-12-01T15:29:09Z	INFO	All workers finished	{"controller": "clustertriggerauthentication", "controllerGroup": "keda.sh", "controllerKind": "ClusterTriggerAuthentication"}
+2026-12-01T15:29:09Z	INFO	All workers finished	{"controller": "cloudeventsource", "controllerGroup": "eventing.keda.sh", "controllerKind": "CloudEventSource"}
+2026-12-01T15:29:09Z	INFO	All workers finished	{"controller": "scaledjob", "controllerGroup": "keda.sh", "controllerKind": "ScaledJob"}
+2026-12-01T15:29:09Z	INFO	All workers finished	{"controller": "triggerauthentication", "controllerGroup": "keda.sh", "controllerKind": "TriggerAuthentication"}
+2026-12-01T15:29:09Z	INFO	All workers finished	{"controller": "scaledobject", "controllerGroup": "keda.sh", "controllerKind": "ScaledObject"}
+2026-12-01T15:29:09Z	ERROR	setup	problem running manager	{"error": "leader election lost"}
+main.main
+	/workspace/cmd/operator/main.go:405
+runtime.main
+	/usr/local/go/src/runtime/proc.go:302
+--- kube-system/kube-controller-manager-zdp-local-control-plane [kube-controller-manager] last state:
+Error exit=1
+E1201 15:31:24.082659       1 job_controller.go:1814] "Unhandled Error" err="pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:31:24.082714       1 job_controller.go:652] "Unhandled Error" err="syncing job: pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:31:28.091812       1 job_controller.go:1814] "Unhandled Error" err="pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:31:28.091884       1 job_controller.go:652] "Unhandled Error" err="syncing job: pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:31:36.376297       1 job_controller.go:1814] "Unhandled Error" err="pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:31:36.376397       1 job_controller.go:652] "Unhandled Error" err="syncing job: pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:31:54.492687       1 job_controller.go:1814] "Unhandled Error" err="pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:31:54.492766       1 job_controller.go:652] "Unhandled Error" err="syncing job: pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:32:31.004366       1 leaderelection.go:441] Failed to update lock optimistically: Put "https://172.19.0.4:6443/apis/coordination.k8s.io/v1/namespaces/kube-system/leases/kube-controller-manager?timeout=5s": net/http: request canceled (Client.Timeout exceeded while awaiting headers), falling 
+E1201 15:32:32.642502       1 event.go:359] "Server rejected event (will not retry!)" err="etcdserver: request timed out" logger="persistentvolume-binder-controller" event="&Event{ObjectMeta:{zdp-backups.18ed2afa5880a9ed  zdp-dev   74247 0 0001-01-01 00:00:00 +0000 UTC <nil> <nil> map[] map[] [] [] 
+E1201 15:32:35.841989       1 job_controller.go:1814] "Unhandled Error" err="pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:32:35.842071       1 job_controller.go:652] "Unhandled Error" err="syncing job: pods \"kyverno-migrate-resources-\" is forbidden: error looking up service account kyverno/kyverno-migrate-resources: serviceaccount \"kyverno-migrate-resources\" not found" logger="UnhandledError"
+E1201 15:32:35.935732       1 leaderelection.go:484] Failed to update lock: Put "https://172.19.0.4:6443/apis/coordination.k8s.io/v1/namespaces/kube-system/leases/kube-controller-manager?timeout=5s": context deadline exceeded
+I1201 15:32:35.935819       1 leaderelection.go:297] failed to renew lease kube-system/kube-controller-manager: context deadline exceeded
+E1201 15:32:35.935982       1 controllermanager.go:343] "leaderelection lost"
+--- kube-system/kube-scheduler-zdp-local-control-plane [kube-scheduler] last state:
+Error exit=1
+I1201 15:30:59.712310       1 shared_informer.go:356] "Caches are synced" controller="RequestHeaderAuthRequestController"
+I1201 15:30:59.712258       1 shared_informer.go:356] "Caches are synced" controller="client-ca::kube-system::extension-apiserver-authentication::requestheader-client-ca-file"
+I1201 15:30:59.712417       1 leaderelection.go:257] attempting to acquire leader lease kube-system/kube-scheduler...
+I1201 15:31:00.166383       1 leaderelection.go:271] successfully acquired lease kube-system/kube-scheduler
+E1201 15:32:31.290847       1 leaderelection.go:441] Failed to update lock optimistically: Put "https://172.19.0.4:6443/apis/coordination.k8s.io/v1/namespaces/kube-system/leases/kube-scheduler?timeout=5s": net/http: request canceled (Client.Timeout exceeded while awaiting headers), falling back to s
+E1201 15:32:36.264718       1 leaderelection.go:484] Failed to update lock: Put "https://172.19.0.4:6443/apis/coordination.k8s.io/v1/namespaces/kube-system/leases/kube-scheduler?timeout=5s": context deadline exceeded
+I1201 15:32:36.264827       1 leaderelection.go:297] failed to renew lease kube-system/kube-scheduler: context deadline exceeded
+I1201 15:32:37.225741       1 tlsconfig.go:258] "Shutting down DynamicServingCertificateController"
+I1201 15:32:37.226176       1 secure_serving.go:259] Stopped listening on 127.0.0.1:10259
+I1201 15:32:37.226240       1 server.go:263] "[graceful-termination] secure server has stopped listening"
+I1201 15:32:37.226466       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::requestheader-client-ca-file"
+I1201 15:32:37.226569       1 requestheader_controller.go:194] Shutting down RequestHeaderAuthRequestController
+I1201 15:32:37.226608       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::client-ca-file"
+I1201 15:32:37.227033       1 server.go:265] "[graceful-termination] secure server is exiting"
+E1201 15:32:37.227117       1 server.go:319] "Leaderelection lost"
+--- kyverno/kyverno-migrate-resources-5x2tb [kyverno-cli] last state:
+ exit=
+Error from server (BadRequest): previous terminated container "kyverno-cli" in pod "kyverno-migrate-resources-5x2tb" not found
+
+===== warning events (last 40) =====
+kube-system            16m         Warning   Unhealthy                      pod/kube-controller-manager-zdp-local-control-plane      Liveness probe failed: Get "https://127.0.0.1:10257/healthz": dial tcp 127.0.0.1:10257: connect: connection refused
+cnpg-system            16m         Warning   Unhealthy                      pod/cnpg-cloudnative-pg-567d8959fb-27swk                 Liveness probe failed: Get "https://10.244.2.11:9443/readyz": dial tcp 10.244.2.11:9443: connect: connection refused
+kube-system            16m         Warning   Unhealthy                      pod/etcd-zdp-local-control-plane                         Liveness probe failed: Get "http://127.0.0.1:2381/livez": context deadline exceeded (Client.Timeout exceeded while awaiting hea
+kyverno                13m         Warning   FailedCreate                   job/kyverno-migrate-resources                            Error creating: pods "kyverno-migrate-resources-" is forbidden: error looking up service account kyverno/kyverno-migrate-resour
+kyverno                12m         Warning   Unhealthy                      pod/kyverno-admission-controller-58c4b55b6d-9tm46        Readiness probe failed: Get "https://10.244.2.12:9443/health/readiness": net/http: request canceled (Client.Timeout exceeded wh
+envoy-gateway-system   12m         Warning   Unhealthy                      pod/envoy-gateway-5d459cf46-2bznf                        Readiness probe failed: Get "http://10.244.1.10:8081/readyz": dial tcp 10.244.1.10:8081: connect: connection refused
+keda                   12m         Warning   Unhealthy                      pod/keda-operator-fb8c76dbd-2m62s                        Readiness probe failed: Get "http://10.244.1.3:8081/readyz": dial tcp 10.244.1.3:8081: connect: connection refused
+kyverno                12m         Warning   Unhealthy                      pod/kyverno-cleanup-controller-7cd4479b7c-dgn9d          Readiness probe failed: Get "https://10.244.1.7:9443/health/readiness": dial tcp 10.244.1.7:9443: connect: connection refused
+argo-rollouts          12m         Warning   Unhealthy                      pod/argo-rollouts-5cddcc966c-qz8xq                       Liveness probe failed: Get "http://10.244.3.7:8080/healthz": dial tcp 10.244.3.7:8080: connect: connection refused
+cnpg-system            12m         Warning   Unhealthy                      pod/cnpg-cloudnative-pg-567d8959fb-27swk                 Readiness probe failed: Get "https://10.244.2.11:9443/readyz": dial tcp 10.244.2.11:9443: connect: connection refused
+envoy-gateway-system   10m         Warning   Unhealthy                      pod/envoy-gateway-5d459cf46-2bznf                        Readiness probe failed: Get "http://10.244.1.10:8081/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting
+cnpg-system            10m         Warning   Unhealthy                      pod/cnpg-cloudnative-pg-567d8959fb-27swk                 Startup probe failed: Get "https://10.244.2.11:9443/readyz": dial tcp 10.244.2.11:9443: connect: connection refused
+kyverno                10m         Warning   Unhealthy                      pod/kyverno-admission-controller-58c4b55b6d-9tm46        Startup probe failed: Get "https://10.244.2.12:9443/health/liveness": dial tcp 10.244.2.12:9443: connect: connection refused
+kube-system            10m         Warning   Unhealthy                      pod/kube-scheduler-zdp-local-control-plane               Startup probe failed: Get "https://127.0.0.1:10259/livez": net/http: TLS handshake timeout
+default                9m9s        Warning   UpdateFailed                   validatingwebhookconfiguration/secretstore-validate      Get "https://10.96.0.1:443/api/v1/namespaces/external-secrets/secrets/external-secrets-webhook": dial tcp 10.96.0.1:443: connec
+default                8m30s       Warning   UpdateFailed                   validatingwebhookconfiguration/secretstore-validate      secrets "external-secrets-webhook" is forbidden: User "system:serviceaccount:external-secrets:external-secrets-cert-controller"
+default                8m30s       Warning   UpdateFailed                   validatingwebhookconfiguration/externalsecret-validate   secrets "external-secrets-webhook" is forbidden: User "system:serviceaccount:external-secrets:external-secrets-cert-controller"
+external-secrets       8m24s       Warning   Unhealthy                      pod/external-secrets-cert-controller-56764cd4bb-nq7mw    Readiness probe failed: HTTP probe failed with statuscode: 500
+monitoring             8m24s       Warning   Failed                         pod/kps-grafana-7656fc985c-9nnh2                         Error: failed to sync secret cache: timed out waiting for the condition
+kyverno                8m13s       Warning   Unhealthy                      pod/kyverno-cleanup-controller-7cd4479b7c-dgn9d          Startup probe failed: Get "https://10.244.1.7:9443/health/liveness": dial tcp 10.244.1.7:9443: connect: connection refused
+monitoring             7m57s       Warning   BackOff                        pod/kps-grafana-7656fc985c-9nnh2                         Back-off restarting failed container grafana-sc-datasources in pod kps-grafana-7656fc985c-9nnh2_monitoring(d75a2d41-29c3-4b03-b
+monitoring             7m54s       Warning   BackOff                        pod/kps-kube-state-metrics-54fccf95fc-jvq2k              Back-off restarting failed container kube-state-metrics in pod kps-kube-state-metrics-54fccf95fc-jvq2k_monitoring(2f42163e-a803
+kyverno                7m3s        Warning   BackOff                        pod/kyverno-reports-controller-d5d7b76c8-rx8wj           Back-off restarting failed container controller in pod kyverno-reports-controller-d5d7b76c8-rx8wj_kyverno(604efbb7-0c6c-4c3a-9f
+kyverno                7m3s        Warning   FailedCreate                   job/kyverno-migrate-resources                            Error creating: pods "kyverno-migrate-resources-" is forbidden: error looking up service account kyverno/kyverno-migrate-resour
+kyverno                3m42s       Warning   BackOff                        pod/kyverno-background-controller-5b98ff55c4-8qnpv       Back-off restarting failed container controller in pod kyverno-background-controller-5b98ff55c4-8qnpv_kyverno(196d4754-8635-446
+kyverno                3m28s       Warning   BackOff                        pod/kyverno-admission-controller-58c4b55b6d-9tm46        Back-off restarting failed container kyverno in pod kyverno-admission-controller-58c4b55b6d-9tm46_kyverno(3a131d49-5d0c-4610-9f
+cnpg-system            3m22s       Warning   BackOff                        pod/cnpg-cloudnative-pg-567d8959fb-27swk                 Back-off restarting failed container manager in pod cnpg-cloudnative-pg-567d8959fb-27swk_cnpg-system(0f2c5ef9-be6d-4f32-9c77-e8
+kyverno                3m7s        Warning   FailedCreate                   job/kyverno-migrate-resources                            Error creating: pods "kyverno-migrate-resources-" is forbidden: error looking up service account kyverno/kyverno-migrate-resour
+kyverno                2m53s       Warning   BackOff                        pod/kyverno-cleanup-controller-7cd4479b7c-dgn9d          Back-off restarting failed container controller in pod kyverno-cleanup-controller-7cd4479b7c-dgn9d_kyverno(61af57e6-3937-45ae-8
+keda                   2m32s       Warning   BackOff                        pod/keda-operator-fb8c76dbd-2m62s                        Back-off restarting failed container keda-operator in pod keda-operator-fb8c76dbd-2m62s_keda(cd36a67f-b30a-473c-aeee-2c58e86587
+kube-system            2m31s       Warning   Unhealthy                      pod/kube-apiserver-zdp-local-control-plane               Readiness probe failed: HTTP probe failed with statuscode: 500
+monitoring             2m27s       Warning   Unhealthy                      pod/kps-kube-state-metrics-54fccf95fc-jvq2k              Liveness probe failed: HTTP probe failed with statuscode: 503
+envoy-gateway-system   2m25s       Warning   Unhealthy                      pod/envoy-gateway-5d459cf46-2bznf                        Liveness probe failed: Get "http://10.244.1.10:8081/healthz": dial tcp 10.244.1.10:8081: connect: connection refused
+kube-system            2m24s       Warning   Unhealthy                      pod/kube-scheduler-zdp-local-control-plane               Readiness probe failed: Get "https://127.0.0.1:10259/readyz": dial tcp 127.0.0.1:10259: connect: connection refused
+kube-system            2m22s       Warning   BackOff                        pod/kube-controller-manager-zdp-local-control-plane      Back-off restarting failed container kube-controller-manager in pod kube-controller-manager-zdp-local-control-plane_kube-system
+argo-rollouts          103s        Warning   BackOff                        pod/argo-rollouts-5cddcc966c-qz8xq                       Back-off restarting failed container argo-rollouts in pod argo-rollouts-5cddcc966c-qz8xq_argo-rollouts(24cffc02-1c67-4ab8-bf5e-
+kube-system            88s         Warning   Unhealthy                      pod/etcd-zdp-local-control-plane                         Readiness probe failed: Get "http://127.0.0.1:2381/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting h
+argo-rollouts          56s         Warning   BackOff                        pod/argo-rollouts-5cddcc966c-2skmh                       Back-off restarting failed container argo-rollouts in pod argo-rollouts-5cddcc966c-2skmh_argo-rollouts(95036d96-8227-4c83-8411-
+kube-system            41s         Warning   Unhealthy                      pod/etcd-zdp-local-control-plane                         Readiness probe failed: HTTP probe failed with statuscode: 503
+monitoring             25s         Warning   Unhealthy                      pod/kps-grafana-7656fc985c-9nnh2                         Readiness probe failed: Get "http://10.244.3.12:3000/api/health": context deadline exceeded (Client.Timeout exceeded while awai
+
+===== kyverno =====
+Warning: kyverno.io/v1 ClusterPolicy is deprecated and will be removed in a future release; migrate to ValidatingPolicy, MutatingPolicy, GeneratingPolicy or ImageValidatingPolicy (policies.kyverno.io), see https://kyverno.io/docs/guides/migration-to-cel/
+Warning: kyverno.io/v1 Policy is deprecated and will be removed in a future release; migrate to NamespacedValidatingPolicy and the other namespaced policy types (policies.kyverno.io), see https://kyverno.io/docs/guides/migration-to-cel/
+No resources found
+ephemeralreports: 0
+policyreports:    0
+
+===== top =====
+NAME                      CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+zdp-local-control-plane   481m         3%       1607Mi          21%         
+zdp-local-worker          2252m        14%      1291Mi          16%         
+zdp-local-worker2         761m         4%       1398Mi          18%         
+zdp-local-worker3         367m         2%       1400Mi          18%         
+NAMESPACE            NAME                                                CPU(cores)   MEMORY(bytes)   
+kyverno              kyverno-reports-controller-d5d7b76c8-rx8wj          1857m        87Mi            
+kyverno              kyverno-background-controller-5b98ff55c4-8qnpv      401m         113Mi           
+kube-system          kube-apiserver-zdp-local-control-plane              241m         1157Mi          
+kube-system          etcd-zdp-local-control-plane                        102m         136Mi           
+kube-system          kindnet-9v8dn                                       102m         44Mi            
+kube-system          kindnet-pjvk2                                       101m         37Mi            
+kube-system          kindnet-4jwtm                                       99m          28Mi            
+kube-system          kindnet-gzczb                                       93m          36Mi            
+monitoring           kps-grafana-7656fc985c-9nnh2                        58m          582Mi           
+monitoring           prometheus-kps-prometheus-0                         51m          477Mi           
+keda                 keda-operator-fb8c76dbd-2m62s                       44m          53Mi            
+
+===== OOM kills (needs passwordless sudo; skipped otherwise) =====
+skipped (run: sudo dmesg -T | grep -i oom)
+
+report saved to /home/asus/zdp-platform/evidence/platform-status-20261201T153216Z.log
